@@ -4,7 +4,7 @@ package io.github.gamejam.GameJam2026.entity.enemies;
 public enum EnemyType {
     //                  speed, health, damage, atlas region,          s/frame, scale, hitbox in frame pixels (x, y, w, h)
     SPRING_LARVA(        35f,   3,      10,     "spring_larva",        0.12f,   2f,    2, 4, 28, 14),
-    SPRING_SPORE_FLOWER(  0f,   4,      8,      "spring_spore_flower", 0.15f,   2f,    9, 0, 14, 26);
+    SPRING_SPORE_FLOWER(  0f,   4,      8,      "spring_spore_flower", 0.15f,   2f,    5, 0, 22, 28);
 
     public final float speed;
     public final int maxHealth;
