@@ -9,7 +9,7 @@ import com.badlogic.gdx.math.Vector2;
  */
 public class GameInput {
 
-    private static final int DEBUG_SPAWN_SLOTS = 4;
+    private static final int DEBUG_SPAWN_SLOTS = 5;
 
     private final Vector2 direction = new Vector2();
 
@@ -46,7 +46,7 @@ public class GameInput {
     }
 
     /**
-     * Dev shortcut to spawn a test enemy: returns 1 to 4 when that number key (top row or
+     * Dev shortcut to spawn a test enemy: returns 1 to 5 when that number key (top row or
      * numpad) was just pressed, 0 otherwise.
      */
     public int getDebugSpawnSlot() {

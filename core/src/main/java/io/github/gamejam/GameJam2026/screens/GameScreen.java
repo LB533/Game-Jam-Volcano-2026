@@ -11,6 +11,7 @@ import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.ExtendViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
+import io.github.gamejam.GameJam2026.combat.EnemySpawner;
 import io.github.gamejam.GameJam2026.combat.Projectile;
 import io.github.gamejam.GameJam2026.combat.ProjectileSpawner;
 import io.github.gamejam.GameJam2026.entity.EntityFactory;
@@ -18,7 +19,7 @@ import io.github.gamejam.GameJam2026.entity.enemies.Enemy;
 import io.github.gamejam.GameJam2026.entity.enemies.EnemyAssets;
 import io.github.gamejam.GameJam2026.entity.enemies.EnemySeparation;
 import io.github.gamejam.GameJam2026.entity.enemies.EnemyType;
-import io.github.gamejam.GameJam2026.entity.enemies.bosses.EarthwormBoss;
+import io.github.gamejam.GameJam2026.entity.enemies.bosses.Boss;
 import io.github.gamejam.GameJam2026.entity.hero.Hero;
 import io.github.gamejam.GameJam2026.entity.hero.HeroAnimations;
 import io.github.gamejam.GameJam2026.input.GameInput;
@@ -30,7 +31,7 @@ import io.github.gamejam.GameJam2026.ui.HealthBar;
  * The in-game screen: feeds the input to the hero, then updates and draws the hero,
  * the enemies and their projectiles.
  */
-public class GameScreen extends ScreenAdapter implements ProjectileSpawner {
+public class GameScreen extends ScreenAdapter implements ProjectileSpawner, EnemySpawner {
 
     private static final float VIEW_WIDTH = 640f;
     private static final float VIEW_HEIGHT = 480f;
@@ -39,12 +40,15 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner {
     /** Temporary spore flower spots (bottom-left corners), around the hero's start. */
     private static final float[][] TEST_FLOWER_SPOTS = {{90f, 330f}, {500f, 330f}, {300f, 40f}};
     private static final float TEST_BOSS_OFFSET_X = 260f;
-    /** Enemies spawned by the debug keys 1 to 4 (debug mode only). */
+    /** Enemies spawned by the debug keys 1 to 4 (debug mode only); key 5 spawns the summer boss. */
     private static final EnemyType[] DEBUG_SPAWN_TYPES = {
         EnemyType.SPRING_LARVA, EnemyType.SPRING_SPORE_FLOWER,
         EnemyType.SUMMER_FLY, EnemyType.SUMMER_SUNFLOWER
     };
     private static final float DEBUG_SPAWN_DISTANCE = 200f;
+    private static final int DEBUG_SUMMER_BOSS_SLOT = 5;
+    private static final int SPRING = 0;
+    private static final int SUMMER = 1;
 
     private final OrthographicCamera camera = new OrthographicCamera();
     private final Viewport viewport = new ExtendViewport(VIEW_WIDTH, VIEW_HEIGHT, camera);
@@ -53,7 +57,8 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner {
     private final HeroAnimations heroAnimations = new HeroAnimations();
     private final Hero hero = new Hero(heroAnimations, 304f, 224f);
     private final EnemyAssets enemyAssets = new EnemyAssets();
-    private final EnemyAssets bossAssets = new EnemyAssets(EnemyAssets.BOSS_SPRING_ATLAS_PATH);
+    private final EnemyAssets springBossAssets = new EnemyAssets(EnemyAssets.BOSS_SPRING_ATLAS_PATH);
+    private final EnemyAssets summerBossAssets = new EnemyAssets(EnemyAssets.BOSS_SUMMER_ATLAS_PATH);
     private final Array<Enemy> enemies = new Array<>();
     private Enemy boss;
     private final Array<Projectile> projectiles = new Array<>();
@@ -66,14 +71,16 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner {
 
     public GameScreen() {
         enemyAssets.load();
-        bossAssets.load();
+        springBossAssets.load();
+        summerBossAssets.load();
         // Regular enemies are off while the boss is being tuned; call spawnTestEnemies() to bring them back.
-        spawnBoss();
+        spawnBoss(SPRING);
     }
 
-    /** Temporary: the spring boss appears at the start, to the right of the hero. */
-    private void spawnBoss() {
-        boss = EntityFactory.createBoss(0, bossAssets,
+    /** Temporary: a season boss appears to the right of the hero; the health bar shows the latest one. */
+    private void spawnBoss(int season) {
+        EnemyAssets assets = season == SUMMER ? summerBossAssets : springBossAssets;
+        boss = EntityFactory.createBoss(season, assets, this, this,
                 hero.getPosition().x + TEST_BOSS_OFFSET_X, hero.getPosition().y);
         boss.setTarget(hero);
         enemies.add(boss);
@@ -105,6 +112,12 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner {
         Enemy enemy = EntityFactory.createEnemy(type, enemyAssets, this, x, y);
         enemy.setTarget(hero);
         enemies.add(enemy);
+    }
+
+    /** Called by bosses that give birth to enemies (see HornetBoss). */
+    @Override
+    public void spawnEnemy(EnemyType type, float x, float y) {
+        addEnemy(type, x, y);
     }
 
     /** Called by shooting enemies (see ShootBehavior). */
@@ -162,7 +175,9 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner {
             hero.takeDamage(10);
         }
         int spawnSlot = input.getDebugSpawnSlot();
-        if (isDebugVisible && spawnSlot > 0) {
+        if (isDebugVisible && spawnSlot == DEBUG_SUMMER_BOSS_SLOT) {
+            spawnBoss(SUMMER);
+        } else if (isDebugVisible && spawnSlot > 0) {
             spawnDebugEnemy(DEBUG_SPAWN_TYPES[spawnSlot - 1]);
         }
 
@@ -191,7 +206,7 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner {
                 hero.getHealth(), hero.getMaxHealth());
         if (boss != null && !boss.isDead()) {
             bossHealthBar.render(hudProjection, batch, viewport.getWorldWidth(),
-                    EarthwormBoss.DISPLAY_NAME, boss.getHealth(), boss.getMaxHealth());
+                    ((Boss) boss).getDisplayName(), boss.getHealth(), boss.getMaxHealth());
         }
         if (isDebugVisible) {
             debugRenderer.render(camera.combined, hero);
@@ -213,7 +228,8 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner {
         healthBar.dispose();
         heroAnimations.dispose();
         enemyAssets.dispose();
-        bossAssets.dispose();
+        springBossAssets.dispose();
+        summerBossAssets.dispose();
         bossHealthBar.dispose();
     }
 }

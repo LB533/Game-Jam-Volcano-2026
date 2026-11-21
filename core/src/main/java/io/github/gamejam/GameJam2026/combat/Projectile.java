@@ -55,7 +55,9 @@ public class Projectile {
         TextureRegion frame = animation.getKeyFrame(stateTime, true);
         float w = frame.getRegionWidth() * scale;
         float h = frame.getRegionHeight() * scale;
-        batch.draw(frame, position.x - w / 2f, position.y - h / 2f, w, h);
+        // Sprites are drawn pointing right; rotate them to face where the shot flies.
+        batch.draw(frame, position.x - w / 2f, position.y - h / 2f, w / 2f, h / 2f, w, h,
+                1f, 1f, velocity.angleDeg());
     }
 
     /** Hitbox in world coordinates, centered on the shot. */

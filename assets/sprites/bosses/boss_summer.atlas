@@ -1,0 +1,29 @@
+boss_summer.png
+size:256,136
+format:RGBA8888
+filter:Nearest,Nearest
+repeat:none
+hornet_fly
+  index:0
+  bounds:0,0,64,64
+hornet_fly
+  index:1
+  bounds:64,0,64,64
+hornet_fly
+  index:2
+  bounds:128,0,64,64
+hornet_fly
+  index:3
+  bounds:192,0,64,64
+hornet_dive
+  index:0
+  bounds:0,64,64,64
+hornet_dive
+  index:1
+  bounds:64,64,64,64
+stinger
+  index:0
+  bounds:0,128,8,8
+stinger
+  index:1
+  bounds:8,128,8,8

@@ -14,7 +14,7 @@ import io.github.gamejam.GameJam2026.entity.enemies.EnemyType;
  * Spring boss: a giant earthworm that tunnels toward the hero, bursts out of the ground,
  * then stays exposed (the only time it can be hurt) before burrowing again.
  */
-public class EarthwormBoss extends Enemy {
+public class EarthwormBoss extends Enemy implements Boss {
     public static final String DISPLAY_NAME = "Giant Earthworm";
 
     private static final String EMERGE_REGION = "earthworm_emerge";
@@ -122,6 +122,11 @@ public class EarthwormBoss extends Enemy {
     @Override
     public boolean isPushable() {
         return false;
+    }
+
+    @Override
+    public String getDisplayName() {
+        return DISPLAY_NAME;
     }
 
     private void tunnelToward(Entity target, float delta) {

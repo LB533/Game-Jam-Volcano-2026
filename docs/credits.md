@@ -7,6 +7,7 @@
 | Spore flower (4-frame idle) + spore projectile (2 frames) | `assets/sprites/enemies/enemies.png` | Generated with Claude (Anthropic), AI-assisted | Made for this game |
 | Giant earthworm boss (idle, emerge, mound, dirt clod) | `assets/sprites/bosses/boss_spring.png` | Generated with Claude (Anthropic), AI-assisted | Made for this game |
 | Summer fly, sunflower (4 frames each) + seed projectile (2 frames) | `assets/sprites/enemies/enemies.png` | Generated with Claude (Anthropic), AI-assisted | Made for this game |
+| Hornet queen boss (fly, dive, stinger) | `assets/sprites/bosses/boss_summer.png` | Generated with Claude (Anthropic), AI-assisted | Made for this game |
 
 ## Music & sound
 | Asset | File | Source / tool | License |

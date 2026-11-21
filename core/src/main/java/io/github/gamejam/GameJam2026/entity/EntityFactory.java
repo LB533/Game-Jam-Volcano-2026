@@ -3,11 +3,13 @@ package io.github.gamejam.GameJam2026.entity;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 
+import io.github.gamejam.GameJam2026.combat.EnemySpawner;
 import io.github.gamejam.GameJam2026.combat.ProjectileSpawner;
 import io.github.gamejam.GameJam2026.entity.enemies.Enemy;
 import io.github.gamejam.GameJam2026.entity.enemies.EnemyAssets;
 import io.github.gamejam.GameJam2026.entity.enemies.EnemyType;
 import io.github.gamejam.GameJam2026.entity.enemies.bosses.EarthwormBoss;
+import io.github.gamejam.GameJam2026.entity.enemies.bosses.HornetBoss;
 import io.github.gamejam.GameJam2026.entity.enemies.behavior.ChaseBehavior;
 import io.github.gamejam.GameJam2026.entity.enemies.behavior.ShootBehavior;
 import io.github.gamejam.GameJam2026.entity.enemies.behavior.ZigzagBehavior;
@@ -61,13 +63,17 @@ public final class EntityFactory {
 
     /**
      * Creates the boss of the given season (0 = spring … 3 = winter), from that season's boss atlas.
+     * Bosses that lay enemies or shoot use the spawners.
      */
-    public static Enemy createBoss(int season, EnemyAssets bossAssets, float x, float y) {
+    public static Enemy createBoss(int season, EnemyAssets bossAssets, EnemySpawner enemySpawner,
+                                   ProjectileSpawner projectileSpawner, float x, float y) {
         switch (season) {
             case 0:
                 return new EarthwormBoss(bossAssets, x, y);
+            case 1:
+                return new HornetBoss(bossAssets, enemySpawner, projectileSpawner, x, y);
             default:
-                // TODO: summer, autumn and winter bosses.
+                // TODO: autumn and winter bosses.
                 throw new IllegalArgumentException("No boss yet for season " + season);
         }
     }

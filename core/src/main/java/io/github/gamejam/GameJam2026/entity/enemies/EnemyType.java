@@ -9,7 +9,9 @@ public enum EnemyType {
     SUMMER_FLY(          90f,   2,      8,      "summer_fly",          0.06f,   2f,    3, 5, 26, 16),
     SUMMER_SUNFLOWER(     0f,   6,      10,     "summer_sunflower",    0.15f,   2f,    3, 0, 24, 28),
     // Boss: its own atlas (boss_spring.atlas); 64x64 frames, the body rising out of the hole.
-    SPRING_EARTHWORM(    80f,   30,     15,     "earthworm_idle",      0.15f,   2f,    15, 9, 26, 54);
+    SPRING_EARTHWORM(    80f,   30,     15,     "earthworm_idle",      0.15f,   2f,    15, 9, 26, 54),
+    // Boss: boss_summer.atlas; 64x64 side view, hitbox on the body without the wings.
+    SUMMER_HORNET_QUEEN(220f,   40,     15,     "hornet_fly",          0.05f,   2f,    6, 10, 50, 28);
 
     public final float speed;
     public final int maxHealth;
