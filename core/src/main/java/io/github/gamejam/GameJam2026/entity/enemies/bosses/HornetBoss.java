@@ -36,7 +36,7 @@ public class HornetBoss extends Enemy implements Boss {
     private static final float DIVE_SPEED = 520f;
     private static final float AIM_SHAKE = 2f;                    // pixels, the warning before a dive
 
-    private static final float STING_INTERVAL = 1f;
+    private static final float STING_INTERVAL = 1.6f;   // seconds between stingers: room to get close
     private static final float STING_SPEED = 200f;
     private static final float STING_LIFETIME = 3f;
     private static final float STING_SIZE = 10f;
