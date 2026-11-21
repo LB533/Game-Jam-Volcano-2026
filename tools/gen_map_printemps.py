@@ -39,19 +39,28 @@ def build_terrain():
     fill("m", 10, 11, 15, 13)
     fill("m", 43, 27, 52, 32)              # marais sud-est (en L)
     fill("m", 43, 25, 47, 26)
-    for (x0, y0), (x1, y1) in zip(PATH, PATH[1:]):  # chemin unique (2 tiles de large)
-        for y in range(min(y0, y1), max(y0, y1) + 2):
-            for x in range(min(x0, x1), max(x0, x1) + 2):
-                if g[y][x] == "g":
-                    g[y][x] = "d"
+    for pts in PATHS:                      # chemins de 2 tiles de large
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            for y in range(min(y0, y1), max(y0, y1) + 2):
+                for x in range(min(x0, x1), max(x0, x1) + 2):
+                    if g[y][x] == "g":
+                        g[y][x] = "d"
     fix_terrain(g)
     return g
 
 
-# Chemin unique : depart du joueur (bas) -> place centrale -> porte gardee par le boss (haut).
 # Points = coin haut gauche du pinceau 2x2, relies en segments droits.
-PATH = [(CX - 1, H - 2), (CX - 1, 34), (12, 34), (12, 27), (24, 27), (24, 20),   # depart -> place
-        (34, 20), (34, 11), (47, 11), (47, 5), (CX - 1, 5), (CX - 1, 0)]         # place -> porte
+# Le 1er chemin va du joueur (bas) a la porte du boss (haut). Les autres forment un reseau de
+# boucles reliees entre elles, qui rejoignent toutes le chemin principal AVANT le croisement (47, 11) :
+# la montee finale vers la porte reste la seule route vers le boss.
+PATHS = [
+    [(CX - 1, H - 2), (CX - 1, 34), (12, 34), (12, 27), (24, 27), (24, 20),     # depart -> place
+     (34, 20), (34, 11), (47, 11), (47, 5), (CX - 1, 5), (CX - 1, 0)],          # place -> porte
+    [(12, 27), (5, 27), (5, 17), (24, 17)],                                     # boucle ouest
+    [(26, 15), (26, 10), (18, 10), (18, 17)],                                   # boucle nord-ouest
+    [(34, 23), (39, 23), (39, 34), (CX, 34)],                                   # boucle sud-est
+    [(40, 12), (40, 16), (54, 16), (54, 34), (39, 34)],                         # grande boucle est
+]
 
 
 def fix_terrain(g):
@@ -121,7 +130,8 @@ def ground_layer(g):
         for x in range(W):
             if g[y][x] == "g":
                 r = rng.random()
-                name = clumps.get((x, y)) or (
+                band = x < 2 or y < 2 or x >= W - 2 or y >= H - 2   # bord : herbes hautes
+                name = ("tall_grass" if band and r < 0.7 else None) or clumps.get((x, y)) or (
                     "grass_fl_violet" if r < 0.02 else "grass_fl_yellow" if r < 0.04
                     else "tall_grass" if r < 0.06 else f"grass{rng.randrange(4)}")
                 sol[y][x] = TILES[name]
@@ -193,19 +203,19 @@ def build_decor(g):
     d = Decor(g)
     slots = [(x, y) for x in range(0, W, 2) for y in (0, H - 2)] + \
             [(x, y) for y in range(2, H - 2, 2) for x in (0, W - 2)]
-    props = ["bush"] * 6 + ["bush_flowers"] * 3 + ["rock"] * 3 + ["rock_small"] * 2 + \
-            ["stump"] * 2 + ["log_larvae"] * 2 + ["mushrooms", "eggs"]
+    props = ["bush"] * 4 + ["bush_flowers"] * 2 + ["rock"] * 2 + ["stump", "log_larvae"]
     d.place("gate", BX - 1, 0, border=True)                    # porte gardee par le boss, mur du haut
-    for x, y in slots:                                         # bord : arbres + bosquets de props
+    for x, y in slots:                                         # bord : un arbre OU un seul prop
         if not (rng.random() < 0.5 and d.place(rng.choice(["tree_oak"] * 2 + ["tree_cherry"]), x, y, border=True)):
-            for dy in range(2):
-                for dx in range(2):
-                    d.place(rng.choice(props), x + dx, y + dy, border=True)
+            cells = [(x + dx, y + dy) for dy in range(2) for dx in range(2)
+                     if not d.occ[y + dy][x + dx]]
+            if cells:
+                d.place(rng.choice(props), *rng.choice(cells), border=True)
 
     for x in range(11, 16):                                    # barrieres
         d.place("fence_h", x, 24, margin=0)
-    for y in range(12, 17):
-        d.place("fence_v", 53, y, margin=0)
+    for y in range(18, 23):
+        d.place("fence_v", 45, y, margin=0)
     d.place("sign", 32, 9)
 
     for gx, gy in ((21, 7), (44, 9), (12, 29), (35, 31)):      # bosquets
@@ -307,7 +317,8 @@ def enemy_spawns(g, d):
     """Zones de spawn ennemis 2x2, chacune avec un terrier, reparties dans l'arene.
     Aucune pres du depart du joueur, du boss ou dans la zone degagee du centre."""
     zones = []
-    wanted = [(20, 3), (40, 3), (3, 10), (56, 30), (56, 12), (3, 24),
+    wanted = [(22, 36), (37, 37), (24, 31), (34, 30), (18, 31), (44, 36),   # pres du joueur
+              (20, 3), (40, 3), (3, 10), (56, 30), (56, 12), (3, 24),
               (6, 17),(13, 21), (21, 33), (26, 5), (36, 10), (52, 8), (45, 21), (40, 36),
                (51, 23), (6, 4), (53, 4), (5, 32), (18, 22), (42, 17), (25, 10)]              # arene
     for x0, y0 in wanted:
@@ -317,7 +328,7 @@ def enemy_spawns(g, d):
             if all(2 <= cx < W - 2 and 2 <= cy < H - 2 and not d.occ[cy][cx] and g[cy][cx] != "m"
                    for cx, cy in cells) \
                     and (x + 1 - CX) ** 2 + (y + 1 - CY) ** 2 >= CLEAR_RADIUS ** 2 \
-                    and (x + 1 - PX) ** 2 + (y + 1 - PY) ** 2 >= 12 ** 2 \
+                    and (x + 1 - PX) ** 2 + (y + 1 - PY) ** 2 >= 6 ** 2 \
                     and (x + 1 - BX) ** 2 + (y + 1 - BY) ** 2 >= 7 ** 2:
                 zones.append((x, y, 2, 2))
                 d.layer[y][x] = TILES["burrow"]               # terrier visible (traversable)
