@@ -13,6 +13,8 @@ import io.github.gamejam.GameJam2026.entity.enemies.bosses.HornetBoss;
 import io.github.gamejam.GameJam2026.entity.enemies.behavior.ChaseBehavior;
 import io.github.gamejam.GameJam2026.entity.enemies.behavior.ShootBehavior;
 import io.github.gamejam.GameJam2026.entity.enemies.behavior.ZigzagBehavior;
+import io.github.gamejam.GameJam2026.entity.enemies.death.BurstOnDeath;
+import io.github.gamejam.GameJam2026.entity.enemies.death.SpawnOnDeath;
 
 /**
  * Single place where entities are created, so stats and sprites are configured
@@ -27,6 +29,14 @@ public final class EntityFactory {
     private static final float SUNFLOWER_SHOT_INTERVAL = 3f;
     private static final int SUNFLOWER_SHOT_COUNT = 3;
     private static final float SUNFLOWER_SPREAD_DEGREES = 20f;
+    private static final int MOLDY_FLY_LARVA_COUNT = 2;
+    private static final float MUSHROOM_SHOT_INTERVAL = 3.5f;
+    private static final int RING_SHOT_COUNT = 8;
+    private static final float RING_SPREAD_DEGREES = 45f;   // 8 x 45 = a full ring
+    private static final float SHARD_FRAME_DURATION = 0.1f;
+    private static final float FROZEN_FLOWER_SHOT_INTERVAL = 2.5f;
+    private static final float FROZEN_FLOWER_SHOT_SPEED = 320f;
+    private static final float FROZEN_FLOWER_RANGE = 500f;
 
     private EntityFactory() {
     }
@@ -37,11 +47,12 @@ public final class EntityFactory {
     }
 
     /**
-     * Creates a regular enemy of the given type, with its moveset and
-     * animation. Shooting enemies fire through the spawner.
+     * Creates a regular enemy of the given type, with its moveset, animation and death effect.
+     * Shooting enemies fire through {@code spawner}; enemies that leave others behind use
+     * {@code enemySpawner}.
      */
     public static Enemy createEnemy(EnemyType type, EnemyAssets assets, ProjectileSpawner spawner,
-                                    float x, float y) {
+                                    EnemySpawner enemySpawner, float x, float y) {
         Animation<TextureRegion> animation = assets.getAnimation(type);
         switch (type) {
             case SPRING_LARVA:
@@ -56,6 +67,28 @@ public final class EntityFactory {
                 Animation<TextureRegion> seed = assets.getAnimation(EnemyAssets.SEED_REGION, SEED_FRAME_DURATION);
                 return new Enemy(type, new ShootBehavior(spawner, seed, SUNFLOWER_SHOT_INTERVAL,
                         SUNFLOWER_SHOT_COUNT, SUNFLOWER_SPREAD_DEGREES), animation, x, y);
+            case AUTUMN_MOLDY_FLY:
+                Enemy moldyFly = new Enemy(type, new ChaseBehavior(), animation, x, y);
+                // Decay feeds the next generation: the dying fly releases larvae.
+                moldyFly.setDeathEffect(new SpawnOnDeath(enemySpawner, EnemyType.SPRING_LARVA,
+                        MOLDY_FLY_LARVA_COUNT));
+                return moldyFly;
+            case AUTUMN_MUSHROOM:
+                Animation<TextureRegion> autumnSpore =
+                        assets.getAnimation(EnemyAssets.AUTUMN_SPORE_REGION, SPORE_FRAME_DURATION);
+                return new Enemy(type, new ShootBehavior(spawner, autumnSpore, MUSHROOM_SHOT_INTERVAL,
+                        RING_SHOT_COUNT, RING_SPREAD_DEGREES), animation, x, y);
+            case WINTER_FROZEN_CARCASS:
+                Enemy carcass = new Enemy(type, new ChaseBehavior(), animation, x, y);
+                Animation<TextureRegion> shard =
+                        assets.getAnimation(EnemyAssets.ICE_SHARD_REGION, SHARD_FRAME_DURATION);
+                carcass.setDeathEffect(new BurstOnDeath(spawner, shard, RING_SHOT_COUNT, type.damage));
+                return carcass;
+            case WINTER_FROZEN_FLOWER:
+                Animation<TextureRegion> iceShard =
+                        assets.getAnimation(EnemyAssets.ICE_SHARD_REGION, SHARD_FRAME_DURATION);
+                return new Enemy(type, new ShootBehavior(spawner, iceShard, FROZEN_FLOWER_SHOT_INTERVAL,
+                        1, 0f, FROZEN_FLOWER_SHOT_SPEED, FROZEN_FLOWER_RANGE), animation, x, y);
             default:
                 throw new IllegalArgumentException("Unknown enemy type: " + type);
         }

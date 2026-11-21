@@ -40,13 +40,15 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner, Enem
     /** Temporary spore flower spots (bottom-left corners), around the hero's start. */
     private static final float[][] TEST_FLOWER_SPOTS = {{90f, 330f}, {500f, 330f}, {300f, 40f}};
     private static final float TEST_BOSS_OFFSET_X = 260f;
-    /** Enemies spawned by the debug keys 1 to 4 (debug mode only); key 5 spawns the summer boss. */
+    /** What the debug keys 1 to 9 spawn (debug mode only); the hornet queen is a boss (key 5). */
     private static final EnemyType[] DEBUG_SPAWN_TYPES = {
         EnemyType.SPRING_LARVA, EnemyType.SPRING_SPORE_FLOWER,
-        EnemyType.SUMMER_FLY, EnemyType.SUMMER_SUNFLOWER
+        EnemyType.SUMMER_FLY, EnemyType.SUMMER_SUNFLOWER,
+        EnemyType.SUMMER_HORNET_QUEEN,
+        EnemyType.AUTUMN_MOLDY_FLY, EnemyType.AUTUMN_MUSHROOM,
+        EnemyType.WINTER_FROZEN_CARCASS, EnemyType.WINTER_FROZEN_FLOWER
     };
     private static final float DEBUG_SPAWN_DISTANCE = 200f;
-    private static final int DEBUG_SUMMER_BOSS_SLOT = 5;
     private static final int SPRING = 0;
     private static final int SUMMER = 1;
 
@@ -101,7 +103,7 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner, Enem
         }
     }
 
-    /** Debug (F1 then 1-4): drops one enemy at a random spot around the hero. */
+    /** Debug (F1 then 1-9): drops one enemy at a random spot around the hero. */
     private void spawnDebugEnemy(EnemyType type) {
         float angle = MathUtils.random(MathUtils.PI2);
         addEnemy(type, hero.getPosition().x + MathUtils.cos(angle) * DEBUG_SPAWN_DISTANCE,
@@ -109,7 +111,7 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner, Enem
     }
 
     private void addEnemy(EnemyType type, float x, float y) {
-        Enemy enemy = EntityFactory.createEnemy(type, enemyAssets, this, x, y);
+        Enemy enemy = EntityFactory.createEnemy(type, enemyAssets, this, this, x, y);
         enemy.setTarget(hero);
         enemies.add(enemy);
     }
@@ -163,6 +165,7 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner, Enem
             Enemy enemy = enemies.get(i);
             enemy.update(delta);
             if (enemy.isDead()) {
+                enemy.onDeath();   // may add enemies at the end of the list: safe, we go backwards
                 enemies.removeIndex(i);
             }
         }
@@ -175,10 +178,13 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner, Enem
             hero.takeDamage(10);
         }
         int spawnSlot = input.getDebugSpawnSlot();
-        if (isDebugVisible && spawnSlot == DEBUG_SUMMER_BOSS_SLOT) {
-            spawnBoss(SUMMER);
-        } else if (isDebugVisible && spawnSlot > 0) {
-            spawnDebugEnemy(DEBUG_SPAWN_TYPES[spawnSlot - 1]);
+        if (isDebugVisible && spawnSlot > 0) {
+            EnemyType type = DEBUG_SPAWN_TYPES[spawnSlot - 1];
+            if (type == EnemyType.SUMMER_HORNET_QUEEN) {
+                spawnBoss(SUMMER);
+            } else {
+                spawnDebugEnemy(type);
+            }
         }
 
         // The camera follows the hero's body; set before apply() so the matrix is rebuilt.

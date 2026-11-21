@@ -15,6 +15,8 @@ public class EnemyAssets implements Disposable {
     public static final String BOSS_SUMMER_ATLAS_PATH = "sprites/bosses/boss_summer.atlas";
     public static final String SPORE_REGION = "spore";
     public static final String SEED_REGION = "seed";
+    public static final String AUTUMN_SPORE_REGION = "autumn_spore";
+    public static final String ICE_SHARD_REGION = "ice_shard";
 
     private final String atlasPath;
     private TextureAtlas atlas;   // null until load(), or if the file is missing

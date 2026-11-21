@@ -1,5 +1,5 @@
 enemies.png
-size:128,144
+size:128,280
 format:RGBA8888
 filter:Nearest,Nearest
 repeat:none
@@ -63,3 +63,63 @@ seed
 seed
   index:1
   bounds:8,136,8,8
+autumn_moldy_fly
+  index:0
+  bounds:0,144,32,32
+autumn_moldy_fly
+  index:1
+  bounds:32,144,32,32
+autumn_moldy_fly
+  index:2
+  bounds:64,144,32,32
+autumn_moldy_fly
+  index:3
+  bounds:96,144,32,32
+autumn_mushroom
+  index:0
+  bounds:0,176,32,32
+autumn_mushroom
+  index:1
+  bounds:32,176,32,32
+autumn_mushroom
+  index:2
+  bounds:64,176,32,32
+autumn_mushroom
+  index:3
+  bounds:96,176,32,32
+winter_frozen_carcass
+  index:0
+  bounds:0,208,32,32
+winter_frozen_carcass
+  index:1
+  bounds:32,208,32,32
+winter_frozen_carcass
+  index:2
+  bounds:64,208,32,32
+winter_frozen_carcass
+  index:3
+  bounds:96,208,32,32
+winter_frozen_flower
+  index:0
+  bounds:0,240,32,32
+winter_frozen_flower
+  index:1
+  bounds:32,240,32,32
+winter_frozen_flower
+  index:2
+  bounds:64,240,32,32
+winter_frozen_flower
+  index:3
+  bounds:96,240,32,32
+ice_shard
+  index:0
+  bounds:0,272,8,8
+ice_shard
+  index:1
+  bounds:8,272,8,8
+autumn_spore
+  index:0
+  bounds:16,272,8,8
+autumn_spore
+  index:1
+  bounds:24,272,8,8

@@ -8,6 +8,12 @@ public enum EnemyType {
     // Summer: the adult forms of the spring enemies (the larva became a fly, the flower a sunflower).
     SUMMER_FLY(          90f,   2,      8,      "summer_fly",          0.06f,   2f,    3, 5, 26, 16),
     SUMMER_SUNFLOWER(     0f,   6,      10,     "summer_sunflower",    0.15f,   2f,    3, 0, 24, 28),
+    // Autumn: decay. The moldy fly releases larvae on death, the mushroom fires spore rings.
+    AUTUMN_MOLDY_FLY(    45f,   5,      10,     "autumn_moldy_fly",    0.12f,   2f,    3, 2, 26, 18),
+    AUTUMN_MUSHROOM(      0f,   6,      8,      "autumn_mushroom",     0.18f,   2f,    3, 0, 26, 28),
+    // Winter: the last, frozen generation. The carcass shatters on death, the flower snipes.
+    WINTER_FROZEN_CARCASS(25f,  10,     12,     "winter_frozen_carcass", 0.2f,  2f,    3, 0, 24, 18),
+    WINTER_FROZEN_FLOWER( 0f,   5,      12,     "winter_frozen_flower", 0.2f,   2f,    5, 0, 22, 28),
     // Boss: its own atlas (boss_spring.atlas); 64x64 frames, the body rising out of the hole.
     SPRING_EARTHWORM(    80f,   30,     15,     "earthworm_idle",      0.15f,   2f,    15, 9, 26, 54),
     // Boss: boss_summer.atlas; 64x64 side view, hitbox on the body without the wings.

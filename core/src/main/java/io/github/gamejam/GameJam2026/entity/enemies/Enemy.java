@@ -7,6 +7,7 @@ import com.badlogic.gdx.math.Rectangle;
 
 import io.github.gamejam.GameJam2026.entity.Entity;
 import io.github.gamejam.GameJam2026.entity.enemies.behavior.EnemyBehavior;
+import io.github.gamejam.GameJam2026.entity.enemies.death.DeathEffect;
 
 /** An enemy = a type (stats) + a behavior (moveset) + an animation. */
 public class Enemy extends Entity {
@@ -16,6 +17,8 @@ public class Enemy extends Entity {
     private Entity target;
     private float stateTime = 0f;
     private boolean facingLeft = false;
+    private DeathEffect deathEffect;   // null = nothing happens on death
+    private boolean hasTriggeredDeath;
 
     public Enemy(EnemyType type, EnemyBehavior behavior, Animation<TextureRegion> animation, float x, float y) {
         super(x, y, type.speed, type.maxHealth);
@@ -61,6 +64,18 @@ public class Enemy extends Entity {
         batch.draw(sprite,
                    facingLeft ? position.x + w : position.x, position.y,
                    facingLeft ? -w : w, h);
+    }
+
+    /** Called once by the game screen when it removes this dead enemy. */
+    public void onDeath() {
+        if (deathEffect != null && !hasTriggeredDeath) {
+            hasTriggeredDeath = true;
+            deathEffect.trigger(this);
+        }
+    }
+
+    public void setDeathEffect(DeathEffect deathEffect) {
+        this.deathEffect = deathEffect;
     }
 
     /** Whether other enemies can push this one apart (see EnemySeparation). */
