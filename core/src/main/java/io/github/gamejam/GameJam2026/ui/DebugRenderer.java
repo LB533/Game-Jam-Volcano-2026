@@ -9,7 +9,7 @@ import com.badlogic.gdx.math.Vector2;
 import io.github.gamejam.GameJam2026.entity.Entity;
 
 /**
- * Development overlay: draws each entity's hitbox (red) and origin (green cross).
+ * Development overlay: draws each entity's hitbox (red), active attack zone (yellow) and origin (green cross).
  */
 public class DebugRenderer {
 
@@ -24,6 +24,12 @@ public class DebugRenderer {
             Rectangle hitbox = entity.getHitbox();
             shapes.setColor(Color.RED);
             shapes.rect(hitbox.x, hitbox.y, hitbox.width, hitbox.height);
+            Rectangle attackHitbox = entity.getAttackHitbox();
+            if (attackHitbox != null) {
+                shapes.setColor(Color.YELLOW);
+                shapes.rect(attackHitbox.x, attackHitbox.y,
+                        attackHitbox.width, attackHitbox.height);
+            }
             Vector2 origin = entity.getPosition();
             shapes.setColor(Color.GREEN);
             shapes.line(origin.x - CROSS_SIZE, origin.y, origin.x + CROSS_SIZE, origin.y);
