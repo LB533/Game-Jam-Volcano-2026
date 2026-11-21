@@ -1,0 +1,17 @@
+enemies.png
+size:128,32
+format:RGBA8888
+filter:Nearest,Nearest
+repeat:none
+spring_larva
+  index:0
+  bounds:0,0,32,32
+spring_larva
+  index:1
+  bounds:32,0,32,32
+spring_larva
+  index:2
+  bounds:64,0,32,32
+spring_larva
+  index:3
+  bounds:96,0,32,32
