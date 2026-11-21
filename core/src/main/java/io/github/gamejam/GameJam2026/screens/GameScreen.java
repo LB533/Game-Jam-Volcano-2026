@@ -126,7 +126,7 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner {
 
     /** Gates of the "portes" layer whose type is "exit". */
     private void loadExits() {
-        MapLayer gates = map.getLayers().get("portes");
+        MapLayer gates = map.getLayers().get("gates");
         if (gates == null) {
             return;
         }

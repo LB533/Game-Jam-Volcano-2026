@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <map version="1.10" tiledversion="1.10.2" orientation="orthogonal" renderorder="right-down" width="60" height="40" tilewidth="32" tileheight="32" infinite="0" nextlayerid="6" nextobjectid="110">
  <properties>
-  <property name="saison" value="printemps"/>
+  <property name="season" value="spring"/>
  </properties>
  <tileset firstgid="1" name="tileset_printemps" tilewidth="32" tileheight="32" tilecount="80" columns="8">
   <image source="../tilesets/tileset_printemps.png" width="256" height="320"/>
  </tileset>
  <tileset firstgid="81" source="../tilesets/flood1.tsx"/>
- <layer id="1" name="sol" width="60" height="40">
+ <layer id="1" name="ground" width="60" height="40">
   <data encoding="csv">
 4,7,3,3,7,7,7,7,7,7,1,7,7,7,7,7,7,7,5,7,7,7,7,7,4,3,1,7,7,20,19,7,3,7,7,7,7,7,7,6,6,7,7,7,7,7,7,4,7,7,7,7,7,7,7,7,1,1,5,5,
 1,7,1,3,7,7,7,6,7,7,7,7,2,7,1,7,7,7,7,7,3,5,7,7,7,4,7,7,7,20,19,3,7,7,7,7,7,7,3,7,7,7,7,7,7,7,1,7,7,7,2,7,7,7,7,7,7,7,7,7,
@@ -210,8 +210,20 @@
   <object id="106" name="enemy_spawn" x="1344" y="544" width="64" height="64"/>
   <object id="107" name="enemy_spawn" x="800" y="320" width="64" height="64"/>
  </objectgroup>
- <objectgroup id="5" name="portes">
-  <object id="108" name="exit_gate" type="exit" x="928" y="64" width="64" height="32"/>
-  <object id="109" name="entry_gate" type="entrance" x="928" y="1184" width="64" height="32"/>
+ <objectgroup id="5" name="gates">
+  <object id="108" name="exit_gate" x="928" y="64" width="64" height="32">
+   <properties>
+    <property name="map" value="maps/map_ete.tmx"/>
+    <property name="spawn" value="player_spawn"/>
+    <property name="type" value="exit"/>
+   </properties>
+  </object>
+  <object id="109" name="entry_gate" x="928" y="1184" width="64" height="32">
+   <properties>
+    <property name="map" value=""/>
+    <property name="spawn" value=""/>
+    <property name="type" value="entrance"/>
+   </properties>
+  </object>
  </objectgroup>
 </map>
