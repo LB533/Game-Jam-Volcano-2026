@@ -13,6 +13,7 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 import io.github.gamejam.GameJam2026.Main;
+import io.github.gamejam.GameJam2026.aging.RunState;
 
 public class IntroScreen implements Screen {
 
@@ -48,7 +49,7 @@ public class IntroScreen implements Screen {
 
                 if (!started) {
                     started = true;
-                    game.setScreen(new GameScreen(game, "maps/map_printemps.tmx"));
+                    game.setScreen(new GameScreen(game, "maps/map_printemps.tmx", new RunState()));
                     return;
                 }
             }

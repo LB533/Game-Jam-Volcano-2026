@@ -5,6 +5,8 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
+import io.github.gamejam.GameJam2026.aging.HeroStats;
+import io.github.gamejam.GameJam2026.aging.HeroStats.Stat;
 import io.github.gamejam.GameJam2026.entity.Entity;
 
 /**
@@ -14,6 +16,7 @@ public class Hero extends Entity {
 
     private static final float SPEED = 200f;
     private static final int MAX_HEALTH = 100;
+    private static final float BASE_INVINCIBILITY = 0.5f;
     private static final float ATTACK_MOVE_FACTOR = 0.3f;
     private static final int COMBO_LENGTH = 3;
     private static final float COMBO_WINDOW = 0.3f;
@@ -36,6 +39,9 @@ public class Hero extends Entity {
     private final HeroAnimations animations;
     private final Vector2 moveInput = new Vector2();
     private final Rectangle attackHitbox = new Rectangle();
+    private HeroStats stats = new HeroStats();
+    private float damageCarry;
+    private int strikeDamage;
     private boolean isAttackRequested;
     private boolean isAttackBuffered;
     private int currentAttackIndex;
@@ -48,8 +54,18 @@ public class Hero extends Entity {
     public Hero(HeroAnimations animations, float x, float y) {
         super(x, y, SPEED, MAX_HEALTH);
         this.animations = animations;
+        this.strikeDamage = attackDamage;
         // Centered on the body (not on the sword effects), feet at the sprite's bottom.
         setHitbox((BODY_WIDTH - HITBOX_WIDTH) / 2f, 0f, HITBOX_WIDTH, HITBOX_HEIGHT);
+    }
+
+    /** Applies the modifiers chosen so far: call once, right after creating the hero. */
+    public void applyStats(HeroStats newStats) {
+        stats = newStats;
+        speed = SPEED * stats.get(Stat.MOVE_SPEED);
+        maxHealth = Math.round(MAX_HEALTH * stats.get(Stat.MAX_HEALTH));
+        health = maxHealth;
+        invincibilityDuration = BASE_INVINCIBILITY * stats.get(Stat.INVINCIBILITY);
     }
 
     /** Stores what the player wants this frame; applied in {@link #update(float)}. */
@@ -61,7 +77,8 @@ public class Hero extends Entity {
     @Override
     public void update(float delta) {
         updateTimers(delta);
-        stateTime += delta;
+        // Attack speed also stretches the strike's hitbox timing, which reads stateTime.
+        stateTime += state == HeroState.ATTACK ? delta * stats.get(Stat.ATTACK_SPEED) : delta;
         if (state == HeroState.DEAD) {
             return;
         }
@@ -113,12 +130,19 @@ public class Hero extends Entity {
         if (stateTime < from || stateTime > to) {
             return null;
         }
-        float width = isThrust ? THRUST_WIDTH : SLASH_SIZE;
-        float height = isThrust ? THRUST_HEIGHT : SLASH_SIZE;
+        float reach = stats.get(Stat.ATTACK_REACH);
+        float width = (isThrust ? THRUST_WIDTH : SLASH_SIZE) * reach;
+        float height = (isThrust ? THRUST_HEIGHT : SLASH_SIZE) * reach;
         float offsetY = isThrust ? THRUST_OFFSET_Y : SLASH_OFFSET_Y;
         Rectangle body = getHitbox();
         float x = isMirrored() ? body.x - width : body.x + body.width;
         return attackHitbox.set(x, position.y + offsetY, width, height);
+    }
+
+    /** Damage of the current strike, fixed when it starts so one hit never changes mid-swing. */
+    @Override
+    public int getAttackDamage() {
+        return strikeDamage;
     }
 
     public HeroState getState() {
@@ -154,7 +178,7 @@ public class Hero extends Entity {
         if (isAttackBuffered) {
             startAttack();
         } else {
-            comboWindowTimer = COMBO_WINDOW;
+            comboWindowTimer = COMBO_WINDOW * stats.get(Stat.COMBO_WINDOW);
             changeState(HeroState.IDLE);
         }
     }
@@ -182,6 +206,11 @@ public class Hero extends Entity {
         nextAttackIndex = (nextAttackIndex + 1) % COMBO_LENGTH;
         isAttackBuffered = false;
         comboWindowTimer = 0f;
+        // Whole-number damage with a carry, so x1.3 gives 2 damage every few hits.
+        // shortcut: a multiplier below 1 still deals at least 1; fix when a card cuts damage.
+        damageCarry += attackDamage * stats.get(Stat.DAMAGE);
+        strikeDamage = Math.max(1, (int) damageCarry);
+        damageCarry -= (int) damageCarry;
         // Set directly: a chained attack keeps the ATTACK state but must restart its animation.
         state = HeroState.ATTACK;
         stateTime = 0f;
