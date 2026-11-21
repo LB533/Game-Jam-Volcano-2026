@@ -22,7 +22,7 @@ public class Enemy extends Entity {
         this.behavior = behavior;
         this.animation = animation;
         this.attackDamage = type.damage;
-        hitbox.setSize(32, 32);   // sprite frames are 32x32
+        hitbox.setSize(30, 16);   // larva body fills only the lower half of its 32x32 frame
     }
 
     @Override
@@ -32,8 +32,10 @@ public class Enemy extends Entity {
             return;
         }
         behavior.update(this, target, delta);
-        if (collidesWith(target)) {
-            attack(target);   // contact damage, limited by cooldown + target invincibility
+        if (collidesWith(target) && canAttack()) {
+            // contact damage: touching is enough, no range check; limited by cooldown + target invincibility
+            target.takeDamage(attackDamage);
+            attackTimer = attackCooldown;
         }
         if (velocity.x != 0) {
             facingLeft = velocity.x < 0;   // looks where it crawls, i.e. toward the hero

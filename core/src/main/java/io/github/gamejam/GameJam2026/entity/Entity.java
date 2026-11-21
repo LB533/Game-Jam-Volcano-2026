@@ -102,8 +102,15 @@ public abstract class Entity {
         return health <= 0;
     }
 
+    /** Do not move an entity with getPosition().set(...): the hitbox would stay behind. */
     public Vector2 getPosition() {
         return position;
+    }
+
+    /** Teleports the entity (spawn, knockback...) and keeps the hitbox in sync. */
+    public void setPosition(float x, float y) {
+        position.set(x, y);
+        hitbox.setPosition(x, y);
     }
 
     public int getHealth() {
