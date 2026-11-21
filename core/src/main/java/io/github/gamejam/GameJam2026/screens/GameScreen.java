@@ -5,6 +5,10 @@ import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.maps.tiled.TiledMap;
+import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
+import com.badlogic.gdx.maps.tiled.TmxMapLoader;
+import com.badlogic.gdx.maps.tiled.renderers.OrthogonalTiledMapRenderer;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.Rectangle;
@@ -48,6 +52,10 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner {
     private final SpriteBatch batch = new SpriteBatch();
     private final GameInput input = new GameInput();
     private final Main game;
+    private final TiledMap map;
+    private final String mapFile;
+    private final OrthogonalTiledMapRenderer mapRenderer;
+    private final TiledMapTileLayer walls;
     private final HeroAnimations heroAnimations = new HeroAnimations();
     private final Hero hero = new Hero(heroAnimations, 304f, 224f);
     private final EnemyAssets enemyAssets = new EnemyAssets();
@@ -62,8 +70,13 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner {
     private final Vector2 heroCenter = new Vector2();
     private boolean isDebugVisible;
 
-    public GameScreen(Main game) {
+    public GameScreen(Main game, String mapFile) {
         this.game = game;
+        this.mapFile = mapFile;
+        map = new TmxMapLoader().load(mapFile);
+        mapRenderer = new OrthogonalTiledMapRenderer(map);
+        walls = (TiledMapTileLayer) map.getLayers().get("walls");
+
         enemyAssets.load();
         bossAssets.load();
         // Regular enemies are off while the boss is being tuned; call spawnTestEnemies() to bring them back.

@@ -48,7 +48,7 @@ public class IntroScreen implements Screen {
 
                 if (!started) {
                     started = true;
-                    game.setScreen(new GameScreen(game));
+                    game.setScreen(new GameScreen(game, "maps/map_printemps.tmx"));
                     return;
                 }
             }
