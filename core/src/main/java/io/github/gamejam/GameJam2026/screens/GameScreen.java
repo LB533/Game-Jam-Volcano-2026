@@ -131,7 +131,25 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner, Enem
             assets.load();
         }
         // Regular enemies are off while the boss is being tuned; call spawnTestEnemies() to bring them back.
-        spawnBoss(SPRING);
+        spawnBoss(seasonForMap(mapFile));
+    }
+
+    /** The season of a map, from its file name (map_printemps, map_ete, map_automne, map_hiver). */
+    private static int seasonForMap(String mapFile) {
+        if (mapFile.endsWith("map_ete.tmx")) {
+            return SUMMER;
+        }
+        if (mapFile.endsWith("map_automne.tmx")) {
+            return AUTUMN;
+        }
+        if (mapFile.endsWith("map_hiver.tmx")) {
+            return WINTER;
+        }
+        if (!mapFile.endsWith("map_printemps.tmx")) {
+            Gdx.app.error("GameScreen",
+                    "Unknown season for map " + mapFile + ", using the spring boss");
+        }
+        return SPRING;
     }
 
     /** Reads the rectangles of the "collisions" object layer; marshes stay walkable. */
