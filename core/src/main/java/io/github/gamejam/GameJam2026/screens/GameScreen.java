@@ -12,6 +12,7 @@ import com.badlogic.gdx.utils.viewport.Viewport;
 import io.github.gamejam.GameJam2026.entity.EntityFactory;
 import io.github.gamejam.GameJam2026.entity.enemies.Enemy;
 import io.github.gamejam.GameJam2026.entity.enemies.EnemyAssets;
+import io.github.gamejam.GameJam2026.entity.enemies.EnemySeparation;
 import io.github.gamejam.GameJam2026.entity.enemies.EnemyType;
 import io.github.gamejam.GameJam2026.entity.hero.Hero;
 import io.github.gamejam.GameJam2026.entity.hero.HeroAnimations;
@@ -85,6 +86,7 @@ public class GameScreen extends ScreenAdapter {
                 enemies.removeIndex(i);
             }
         }
+        EnemySeparation.resolve(enemies);
         if (input.isDebugTogglePressed()) {
             isDebugVisible = !isDebugVisible;
         }
