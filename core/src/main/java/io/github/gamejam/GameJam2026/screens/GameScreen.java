@@ -29,6 +29,7 @@ import io.github.gamejam.GameJam2026.entity.enemies.EnemySeparation;
 import io.github.gamejam.GameJam2026.entity.enemies.EnemyType;
 import io.github.gamejam.GameJam2026.entity.enemies.bosses.EarthwormBoss;
 import io.github.gamejam.GameJam2026.entity.hero.Hero;
+import io.github.gamejam.GameJam2026.aging.RunState;
 import io.github.gamejam.GameJam2026.entity.hero.HeroAnimations;
 import io.github.gamejam.GameJam2026.input.GameInput;
 import io.github.gamejam.GameJam2026.ui.BossHealthBar;
@@ -67,6 +68,7 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner {
     private final Main game;
     private final TiledMap map;
     private final String mapFile;
+    private final RunState runState;
     private final OrthogonalTiledMapRenderer mapRenderer;
     /** Solid rectangles read from the "collisions" object layer of the map. */
     private final Array<Rectangle> solids = new Array<>();
@@ -88,9 +90,10 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner {
     private boolean isDebugVisible;
     private float deathTimer;
 
-    public GameScreen(Main game, String mapFile) {
+    public GameScreen(Main game, String mapFile, RunState runState) {
         this.game = game;
         this.mapFile = mapFile;
+        this.runState = runState;
         map = new TmxMapLoader().load(mapFile);
         MapProperties props = map.getProperties();
         mapWidth = props.get("width", Integer.class) * props.get("tilewidth", Integer.class);
@@ -98,6 +101,7 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner {
         mapRenderer = new OrthogonalTiledMapRenderer(map);
         heroAnimations = new HeroAnimations(HeroAnimations.atlasForMap(mapFile));
         hero = new Hero(heroAnimations, DEFAULT_HERO_X, DEFAULT_HERO_Y);
+        hero.applyStats(runState.getStats());
 
         loadSolids();
         loadExits();
@@ -242,7 +246,7 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner {
                     Gdx.app.error("exit", "Exit has no 'map' property");
                     return false;
                 }
-                game.setScreen(new GameScreen(game, nextMap));
+                game.setScreen(new ModifierChoiceScreen(game, runState, nextMap));
                 dispose();
                 return true;
             }
