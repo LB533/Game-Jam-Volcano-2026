@@ -4,6 +4,7 @@ import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.ExtendViewport;
@@ -59,10 +60,24 @@ public class GameScreen extends ScreenAdapter {
         }
     }
 
+    /** Damages every enemy touched by the hero's active strike; enemy invincibility stops multi-hits. */
+    private void applyHeroStrike() {
+        Rectangle strike = hero.getAttackHitbox();
+        if (strike == null) {
+            return;
+        }
+        for (Enemy enemy : enemies) {
+            if (strike.overlaps(enemy.getHitbox())) {
+                enemy.takeDamage(hero.getAttackDamage());
+            }
+        }
+    }
+
     @Override
     public void render(float delta) {
         hero.handleInput(input.getMoveDirection(), input.isAttackPressed());
         hero.update(delta);
+        applyHeroStrike();
         for (int i = enemies.size - 1; i >= 0; i--) {
             Enemy enemy = enemies.get(i);
             enemy.update(delta);

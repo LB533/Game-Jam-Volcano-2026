@@ -125,6 +125,10 @@ public abstract class Entity {
         return health;
     }
 
+    public int getAttackDamage() {
+        return attackDamage;
+    }
+
     public int getMaxHealth() {
         return maxHealth;
     }
