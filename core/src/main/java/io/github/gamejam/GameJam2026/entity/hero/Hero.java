@@ -19,8 +19,8 @@ public class Hero extends Entity {
     private static final float COMBO_WINDOW = 0.3f;
     private static final float THRUST_LUNGE_SPEED = 150f;
     private static final float SCALE = 0.5f;
-    private static final float SLASH_SIZE = 36f;
-    private static final float SLASH_OFFSET_Y = 12f;
+    private static final float SLASH_SIZE = 56f;
+    private static final float SLASH_OFFSET_Y = 4f;
     private static final float SLASH_ACTIVE_FROM = 0.1f;
     private static final float SLASH_ACTIVE_TO = 0.3f;
     private static final float THRUST_WIDTH = 80f;
