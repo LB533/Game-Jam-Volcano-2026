@@ -23,6 +23,7 @@ CLEAR_RADIUS = 8.5               # zone degagee autour du centre (en tiles)
 # Disposition de la map. Les valeurs ci-dessous = le printemps (fait a la main).
 # gen_maps_saisons.py remplace ces variables par une disposition aleatoire pour les autres saisons.
 SEASON = "printemps"
+SEASON_EN = {"printemps": "spring", "ete": "summer", "automne": "autumn", "hiver": "winter"}
 OUT = ROOT / "assets" / "maps" / "map_printemps.tmx"
 PX, PY = CX, H - 3               # le joueur apparait en bas, au debut du chemin (en tiles)
 BX, BY = CX, 4                   # le boss garde la porte, en haut au bout du chemin (en tiles)
@@ -400,14 +401,14 @@ def write_tmx(sol, decor, objs, zones):
     out = ['<?xml version="1.0" encoding="UTF-8"?>',
            f'<map version="1.10" tiledversion="1.10.2" orientation="orthogonal" renderorder="right-down" '
            f'width="{W}" height="{H}" tilewidth="{T}" tileheight="{T}" infinite="0" nextlayerid="6" nextobjectid="@@">',
-           ' <properties>', f'  <property name="saison" value="{SEASON}"/>', ' </properties>',
+           ' <properties>', f'  <property name="season" value="{SEASON_EN[SEASON]}"/>', ' </properties>',
            f' <tileset firstgid="1" name="tileset_{SEASON}" tilewidth="{T}" tileheight="{T}" '
            f'tilecount="{TILECOUNT}" columns="{COLS}">',
            f'  <image source="../tilesets/{tileset_path(SEASON).name}" width="{COLS * T}" height="{TILECOUNT // COLS * T}"/>',
            ' </tileset>']
     if EXTRA_DECOR:
         out.append(f' <tileset firstgid="{EXTRA_FIRSTGID}" source="../tilesets/{EXTRA_TSX}"/>')
-    for lid, name, layer, ground in ((1, "sol", sol, True), (2, "decor", decor, False)):
+    for lid, name, layer, ground in ((1, "ground", sol, True), (2, "decor", decor, False)):
         out += [f' <layer id="{lid}" name="{name}" width="{W}" height="{H}">',
                 '  <data encoding="csv">', layer_csv(layer, ground, None if ground else {**MANUAL_DECOR, **EXTRA_DECOR}),
                 '</data>', ' </layer>']
@@ -426,7 +427,7 @@ def write_tmx(sol, decor, objs, zones):
             out.append(f'  <object id="{oid}" name="{name}" x="{x}" y="{y}" width="{size[0] * T}" height="{size[1] * T}"/>')
         oid += 1
     out.append(' </objectgroup>')
-    out.append(' <objectgroup id="5" name="portes">')        # zones devant les portes
+    out.append(' <objectgroup id="5" name="gates">')         # zones devant les portes
     for name, typ, gx, gy in (("exit_gate", "exit", BX - 1, 2), ("entry_gate", "entrance", PX - 1, H - 3)):
         out.append(f'  <object id="{oid}" name="{name}" type="{typ}" x="{gx * T}" y="{gy * T}" '
                    f'width="{2 * T}" height="{T}"/>')
@@ -467,7 +468,7 @@ def render(img, layers, preview_dir):
     tiles = [img.crop(((i % COLS) * T, (i // COLS) * T, (i % COLS + 1) * T, (i // COLS + 1) * T))
              for i in range(TILECOUNT)]
     out = Image.new("RGBA", (W * T, H * T), (0, 0, 0, 255))
-    for name in ("sol", "decor"):
+    for name in ("ground", "decor"):
         for k, gid in enumerate(layers[name]):
             if gid and gid <= TILECOUNT:
                 out.alpha_composite(tiles[gid - 1], ((k % W) * T, (k // W) * T))
