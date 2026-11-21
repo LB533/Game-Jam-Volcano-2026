@@ -41,7 +41,6 @@ public class MenuScreen extends ScreenAdapter {
         private final BitmapFont subtitleFont;
         private final BitmapFont buttonFont;
         private final TextButton[] buttons = new TextButton[OPTIONS.length];
-        private Music bgMusic;
 
         private int selected = START;
         private int pending = -1;   // option chosen by a click or key, handled in render
@@ -52,10 +51,6 @@ public class MenuScreen extends ScreenAdapter {
             stage = new Stage(new ScreenViewport());
             shapes = new ShapeRenderer();
 
-            bgMusic = Gdx.audio.newMusic(Gdx.files.internal("audio/intro.mp3"));
-
-            bgMusic.setLooping(true); // Loops continuously while the screen runs
-            bgMusic.setVolume(0.5f);
 
             titleFont = new BitmapFont();
             titleFont.getData().setScale(3.5f);
@@ -126,28 +121,18 @@ public class MenuScreen extends ScreenAdapter {
         @Override
         public void show() {
             Gdx.input.setInputProcessor(stage);
-            bgMusic.play();
         }
 
         @Override
         public void hide() {
-            {
-                bgMusic.stop();
-            }
         }
 
         @Override
         public void pause() {
-            if (bgMusic.isPlaying()) {
-                bgMusic.pause();
-            }
         }
 
         @Override
         public void resume() {
-            if (!bgMusic.isPlaying()) {
-                bgMusic.play();
-            }
         }
 
         @Override
@@ -203,7 +188,6 @@ public class MenuScreen extends ScreenAdapter {
 
         @Override
         public void dispose() {
-            bgMusic.dispose();
             stage.dispose();
             shapes.dispose();
             titleFont.dispose();

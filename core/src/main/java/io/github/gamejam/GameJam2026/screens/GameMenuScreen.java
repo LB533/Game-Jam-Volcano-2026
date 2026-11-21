@@ -1,8 +1,6 @@
 package io.github.gamejam.GameJam2026.screens;
 
-import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.Input;
-import com.badlogic.gdx.Screen;
+import com.badlogic.gdx.*;
 import com.badlogic.gdx.audio.Music;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
@@ -18,14 +16,16 @@ import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.utils.viewport.ScreenViewport;
 import io.github.gamejam.GameJam2026.Main;
+import io.github.gamejam.GameJam2026.entity.hero.Hero;
 
 public class GameMenuScreen extends ScreenAdapter {
 
     private static final String TITLE = "GERIA-THON";
-    private static final String SUBTITLE = "The day grows old";
-    private static final String[] OPTIONS = {"Continue", "Quit"};
+    private static final String SUBTITLE = "Pause Menu";
+    private static final String[] OPTIONS = {"Continue", "Back to Main Menu", "Quit"};
     private static final int CONTINUE = 0;
-    private static final int QUIT = 1;
+    private static final int BACK_TO_MAIN_MENU = 1;
+    private static final int QUIT = 2;
 
     private static final Color GOLD = new Color(0.95f, 0.78f, 0.30f, 1f);
     private static final Color TEXT = new Color(0.70f, 0.70f, 0.76f, 1f);
@@ -34,29 +34,27 @@ public class GameMenuScreen extends ScreenAdapter {
     private static final Color BG_BOTTOM = new Color(0.02f, 0.02f, 0.03f, 1f);
 
     private final Main game;
+    private final Screen previous;
+    private final Hero hero;
+
     private final Stage stage;
     private final ShapeRenderer shapes;
     private final BitmapFont titleFont;
     private final BitmapFont subtitleFont;
     private final BitmapFont buttonFont;
     private final TextButton[] buttons = new TextButton[OPTIONS.length];
-    private Music bgMusic;
 
-    private int selected = START;
+    private int selected = CONTINUE;
     private int pending = -1;   // option chosen by a click or key, handled in render
 
-    public GameMenuScreen(Main game, Screen previous, Player player) {
+    public GameMenuScreen(Main game, Screen previous, Hero hero) {
         this.game = game;
         this.previous = previous;
-        this.player = player;
+        this.hero = hero;
 
         stage = new Stage(new ScreenViewport());
         shapes = new ShapeRenderer();
 
-        bgMusic = Gdx.audio.newMusic(Gdx.files.internal("audio/intro.mp3"));
-
-        bgMusic.setLooping(true); // Loops continuously while the screen runs
-        bgMusic.setVolume(0.5f);
 
         titleFont = new BitmapFont();
         titleFont.getData().setScale(3.5f);
@@ -127,28 +125,18 @@ public class GameMenuScreen extends ScreenAdapter {
     @Override
     public void show() {
         Gdx.input.setInputProcessor(stage);
-        bgMusic.play();
     }
 
     @Override
     public void hide() {
-        {
-            bgMusic.stop();
-        }
     }
 
     @Override
     public void pause() {
-        if (bgMusic.isPlaying()) {
-            bgMusic.pause();
-        }
     }
 
     @Override
     public void resume() {
-        if (!bgMusic.isPlaying()) {
-            bgMusic.play();
-        }
     }
 
     @Override
@@ -158,10 +146,16 @@ public class GameMenuScreen extends ScreenAdapter {
         if (pending >= 0) {
             int choice = pending;
             pending = -1;
-            if (choice == START) {
-                game.setScreen(new IntroScreen(game));
+            if (choice == CONTINUE) {
+                game.setScreen(previous);
                 dispose();                           // leaving for good: free resources
-            } else if (choice == QUIT) {
+            }
+            if (choice == BACK_TO_MAIN_MENU) {
+                game.setScreen(new MenuScreen(game));
+                previous.dispose();      // the game is abandoned: free its resources
+                dispose();
+            }
+            else if (choice == QUIT) {
                 Gdx.app.exit();
             }
             return;                                  // do not draw after disposing
@@ -204,7 +198,6 @@ public class GameMenuScreen extends ScreenAdapter {
 
     @Override
     public void dispose() {
-        bgMusic.dispose();
         stage.dispose();
         shapes.dispose();
         titleFont.dispose();
@@ -212,4 +205,4 @@ public class GameMenuScreen extends ScreenAdapter {
         buttonFont.dispose();
     }
 }
-}
+

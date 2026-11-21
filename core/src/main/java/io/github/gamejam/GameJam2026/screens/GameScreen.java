@@ -1,5 +1,7 @@
 package io.github.gamejam.GameJam2026.screens;
 
+import com.badlogic.gdx.Game;
+import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
@@ -11,6 +13,7 @@ import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.ExtendViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
+import io.github.gamejam.GameJam2026.Main;
 import io.github.gamejam.GameJam2026.combat.Projectile;
 import io.github.gamejam.GameJam2026.combat.ProjectileSpawner;
 import io.github.gamejam.GameJam2026.entity.EntityFactory;
@@ -44,6 +47,7 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner {
     private final Viewport viewport = new ExtendViewport(VIEW_WIDTH, VIEW_HEIGHT, camera);
     private final SpriteBatch batch = new SpriteBatch();
     private final GameInput input = new GameInput();
+    private final Main game;
     private final HeroAnimations heroAnimations = new HeroAnimations();
     private final Hero hero = new Hero(heroAnimations, 304f, 224f);
     private final EnemyAssets enemyAssets = new EnemyAssets();
@@ -58,7 +62,8 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner {
     private final Vector2 heroCenter = new Vector2();
     private boolean isDebugVisible;
 
-    public GameScreen() {
+    public GameScreen(Main game) {
+        this.game = game;
         enemyAssets.load();
         bossAssets.load();
         // Regular enemies are off while the boss is being tuned; call spawnTestEnemies() to bring them back.
@@ -142,6 +147,10 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner {
         }
         EnemySeparation.resolve(enemies);
         updateProjectiles(delta);
+        if (input.isMenuButtonPressed()) {
+            game.setScreen(new GameMenuScreen(game, this, hero));
+            return;
+        }
         if (input.isDebugTogglePressed()) {
             isDebugVisible = !isDebugVisible;
         }

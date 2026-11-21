@@ -82,7 +82,7 @@ public class IntroScreen implements Screen {
             font.getData().setScale(2.5f);
             font.setColor(Color.YELLOW);
 
-            layout.setText(font, "THE FORGOTTEN DEPTHS");
+            layout.setText(font, "GERIA-THON");
 
             font.draw(
                 batch,
