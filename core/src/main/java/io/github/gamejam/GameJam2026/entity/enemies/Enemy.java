@@ -22,7 +22,9 @@ public class Enemy extends Entity {
         this.behavior = behavior;
         this.animation = animation;
         this.attackDamage = type.damage;
-        hitbox.setSize(30, 16);   // larva body fills only the lower half of its 32x32 frame
+        // larva body: lower half of its 32x32 frame (measured on the sprite), scaled like the drawing
+        float s = type.scale;
+        setHitbox(2 * s, 4 * s, 28 * s, 14 * s);
     }
 
     @Override
@@ -51,8 +53,8 @@ public class Enemy extends Entity {
         if (sprite == null) {
             return;
         }
-        float w = sprite.getRegionWidth();
-        float h = sprite.getRegionHeight();
+        float w = sprite.getRegionWidth() * type.scale;
+        float h = sprite.getRegionHeight() * type.scale;
         // negative width = mirrored image
         batch.draw(sprite,
                    facingLeft ? position.x + w : position.x, position.y,
