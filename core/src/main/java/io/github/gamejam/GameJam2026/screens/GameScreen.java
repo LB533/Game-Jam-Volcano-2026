@@ -73,8 +73,8 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner {
     /** Exit gates read from the "portes" object layer (type "exit"). */
     private final Array<RectangleMapObject> exits = new Array<>();
     private final Rectangle footBox = new Rectangle();
-    private final HeroAnimations heroAnimations = new HeroAnimations();
-    private final Hero hero = new Hero(heroAnimations, DEFAULT_HERO_X, DEFAULT_HERO_Y);
+    private final HeroAnimations heroAnimations;
+    private final Hero hero;
     private final EnemyAssets enemyAssets = new EnemyAssets();
     private final EnemyAssets bossAssets = new EnemyAssets(EnemyAssets.BOSS_SPRING_ATLAS_PATH);
     private final Array<Enemy> enemies = new Array<>();
@@ -96,6 +96,8 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner {
         mapWidth = props.get("width", Integer.class) * props.get("tilewidth", Integer.class);
         mapHeight = props.get("height", Integer.class) * props.get("tileheight", Integer.class);
         mapRenderer = new OrthogonalTiledMapRenderer(map);
+        heroAnimations = new HeroAnimations(HeroAnimations.atlasForMap(mapFile));
+        hero = new Hero(heroAnimations, DEFAULT_HERO_X, DEFAULT_HERO_Y);
 
         loadSolids();
         loadExits();
