@@ -13,15 +13,36 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from gen_tileset_printemps import BIG, COLS, OUT as TILESET_PNG, T, TILECOUNT, TILES, TREES  # noqa: E402
+from gen_tileset_printemps import BIG, COLS, T, TILECOUNT, TILES, TREES, tileset_path  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "assets" / "maps" / "map_printemps.tmx"
 W, H = 60, 40
 CX, CY = W // 2, H // 2          # centre de la map (en tiles)
 CLEAR_RADIUS = 8.5               # zone degagee autour du centre (en tiles)
+
+# Disposition de la map. Les valeurs ci-dessous = le printemps (fait a la main).
+# gen_maps_saisons.py remplace ces variables par une disposition aleatoire pour les autres saisons.
+SEASON = "printemps"
+OUT = ROOT / "assets" / "maps" / "map_printemps.tmx"
 PX, PY = CX, H - 3               # le joueur apparait en bas, au debut du chemin (en tiles)
 BX, BY = CX, 4                   # le boss garde la porte, en haut au bout du chemin (en tiles)
+PLAZA = (24, 15, 35, 24)         # place centrale (x0, y0, x1, y1)
+MARSHES = [(7, 6, 15, 10), (10, 11, 15, 13), (43, 27, 52, 32), (43, 25, 47, 26)]
+FENCES = [("fence_h", [(x, 24) for x in range(11, 16)]), ("fence_v", [(45, y) for y in range(18, 23)])]
+SIGN = (32, 9)
+GROVES = ((21, 7), (44, 9), (12, 29), (35, 31))
+SPAWN_WANTED = [(22, 36), (37, 37), (24, 31), (34, 30), (18, 31), (44, 36),   # pres du joueur
+                (20, 3), (40, 3), (3, 10), (56, 30), (56, 12), (3, 24),
+                (6, 17), (13, 21), (21, 33), (26, 5), (36, 10), (52, 8), (45, 21), (40, 36),
+                (51, 23), (6, 4), (53, 4), (5, 32), (18, 22), (42, 17), (25, 10)]   # arene
+# Tiles poses a la main dans Tiled avec le tileset externe flood1 (assets/tilesets/flood1.tsx),
+# remis a chaque generation : (x, y) -> gid brut (avec les bits de retournement de Tiled).
+EXTRA_TSX, EXTRA_FIRSTGID = "flood1.tsx", TILECOUNT + 1
+EXTRA_DECOR = {(59, 5): 0x60000000 | 1114, (59, 6): 565, (59, 19): 1481, (59, 22): 1481,
+               (59, 24): 0x60000000 | 1114, (59, 26): 0x60000000 | 285}
+# Props ajoutes a la main dans Tiled sur le bord (gid du tileset de la saison), remis eux aussi.
+MANUAL_DECOR = {(59, 33): 49, (47, 38): 53, (38, 39): 49, (40, 39): 53, (44, 39): 51,
+                (50, 39): 53, (55, 39): 53}
 rng = random.Random(2026)
 
 # ---------- sol ----------
@@ -34,12 +55,10 @@ def build_terrain():
             for x in range(x0, x1 + 1):
                 g[y][x] = kind
 
-    fill("d", 24, 15, 35, 24)              # place centrale (arene)
-    fill("m", 7, 6, 15, 10)               # marais nord-ouest (en L)
-    fill("m", 10, 11, 15, 13)
-    fill("m", 43, 27, 52, 32)              # marais sud-est (en L)
-    fill("m", 43, 25, 47, 26)
-    for pts in PATHS:                      # chemins de 2 tiles de large
+    fill("d", *PLAZA)                      # place centrale (arene)
+    for rect in MARSHES:                   # marais (rectangles, assembles en L)
+        fill("m", *rect)
+    for pts in PATHS:                     # chemins de 2 tiles de large
         for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
             for y in range(min(y0, y1), max(y0, y1) + 2):
                 for x in range(min(x0, x1), max(x0, x1) + 2):
@@ -169,7 +188,7 @@ class Decor:
                     return False
                 if (cx + 0.5 - CX) ** 2 + (cy + 0.5 - CY) ** 2 < CLEAR_RADIUS ** 2:
                     return False
-                if abs(cx + 0.5 - CX) < 5 and cy < 8:                 # zone du boss
+                if abs(cx + 0.5 - BX) < 5 and cy < 8:                 # zone du boss
                     return False
                 if (cx + 0.5 - PX) ** 2 + (cy + 0.5 - PY) ** 2 < 25:  # depart du joueur
                     return False
@@ -212,13 +231,26 @@ def build_decor(g):
             if cells:
                 d.place(rng.choice(props), *rng.choice(cells), border=True)
 
-    for x in range(11, 16):                                    # barrieres
-        d.place("fence_h", x, 24, margin=0)
-    for y in range(18, 23):
-        d.place("fence_v", 45, y, margin=0)
-    d.place("sign", 32, 9)
+    fences = FENCES
+    if fences is None:                                         # barrieres a une place libre au hasard
+        fences = []
+        for name, (dx, dy) in (("fence_h", (1, 0)), ("fence_v", (0, 1))):
+            for _ in range(300):
+                x, y = rng.randint(4, W - 10), rng.randint(4, H - 10)
+                cells = [(x + k * dx, y + k * dy) for k in range(5)]
+                if all(d.free(cx, cy, 1, 1) for cx, cy in cells):
+                    fences.append((name, cells))
+                    break
+    for name, cells in fences:                                 # barrieres (en entier ou pas du tout)
+        if all(d.free(x, y, 1, 0) for x, y in cells):
+            for x, y in cells:
+                d.place(name, x, y, margin=0)
+    if SIGN:
+        d.place("sign", *SIGN)
+    else:
+        d.scatter("sign", 1)
 
-    for gx, gy in ((21, 7), (44, 9), (12, 29), (35, 31)):      # bosquets
+    for gx, gy in GROVES:                                      # bosquets
         d.scatter("tree_cherry" if (gx + gy) % 2 else "tree_oak", 1, gx - 3, gy - 3, gx + 3, gy + 3)
         d.scatter("tree_oak", 2, gx - 4, gy - 4, gx + 4, gy + 3)
         d.scatter("bush", 2, gx - 5, gy - 5, gx + 5, gy + 5)
@@ -239,6 +271,18 @@ def build_decor(g):
     for name, count in (("rock", 6), ("rock_small", 6), ("stump", 4), ("mushrooms", 8),
                         ("eggs", 6), ("log_larvae", 4), ("bush", 8), ("bush_flowers", 5)):
         d.scatter(name, count)
+
+    # porte d'entree derriere le joueur (decor, pour l'ambiance) : posee en dernier, en liberant
+    # sa place sur le bord, pour ne pas changer le tirage du reste de la map
+    gx, gy = PX - 1, H - 2
+    for item in list(d.items):
+        name, x, y, size, border = item
+        cells = [(x + i, y + j) for i in range(size) for j in range(size)]
+        if border and any(gx <= cx < gx + 2 and gy <= cy < gy + 2 for cx, cy in cells):
+            d.items.remove(item)
+            for cx, cy in cells:
+                d.layer[cy][cx], d.occ[cy][cx] = 0, False
+    d.place("gate", gx, gy, border=True)
     return d
 
 
@@ -306,10 +350,13 @@ def merge(objs):
 
 # ---------- ecriture TMX ----------
 
-def layer_csv(layer, ground):
+def layer_csv(layer, ground, raw=None):
+    """raw : {(x, y): gid brut} qui remplace la case (tiles du tileset externe)."""
+    raw = raw or {}
     rows = []
-    for row in layer:
-        rows.append(",".join(str(v + 1) if (ground or v) else "0" for v in row))
+    for y, row in enumerate(layer):
+        rows.append(",".join(str(raw[(x, y)]) if (x, y) in raw else str(v + 1) if (ground or v) else "0"
+                             for x, v in enumerate(row)))
     return ",\n".join(rows)
 
 
@@ -317,10 +364,19 @@ def enemy_spawns(g, d):
     """Zones de spawn ennemis 2x2, chacune avec un terrier, reparties dans l'arene.
     Aucune pres du depart du joueur, du boss ou dans la zone degagee du centre."""
     zones = []
-    wanted = [(22, 36), (37, 37), (24, 31), (34, 30), (18, 31), (44, 36),   # pres du joueur
-              (20, 3), (40, 3), (3, 10), (56, 30), (56, 12), (3, 24),
-              (6, 17),(13, 21), (21, 33), (26, 5), (36, 10), (52, 8), (45, 21), (40, 36),
-               (51, 23), (6, 4), (53, 4), (5, 32), (18, 22), (42, 17), (25, 10)]              # arene
+    wanted = SPAWN_WANTED
+    if wanted is None:                     # au hasard : 6 pres du joueur, le reste partout, espaces
+        wanted = []
+        while len(wanted) < 6:
+            x, y = PX + rng.randint(-14, 14), PY + rng.randint(-10, 0)
+            if 6 <= ((x - PX) ** 2 + (y - PY) ** 2) ** 0.5 <= 12:
+                wanted.append((x, y))
+        for _ in range(400):
+            if len(wanted) >= 28:
+                break
+            x, y = rng.randint(3, W - 5), rng.randint(3, H - 5)
+            if all(abs(x - a) + abs(y - b) >= 7 for a, b in wanted):
+                wanted.append((x, y))
     for x0, y0 in wanted:
         for x, y in sorted(((x0 + dx, y0 + dy) for dx in range(-2, 3) for dy in range(-2, 3)),
                            key=lambda p: abs(p[0] - x0) + abs(p[1] - y0)):
@@ -343,15 +399,18 @@ def write_tmx(sol, decor, objs, zones):
     oid = 1
     out = ['<?xml version="1.0" encoding="UTF-8"?>',
            f'<map version="1.10" tiledversion="1.10.2" orientation="orthogonal" renderorder="right-down" '
-           f'width="{W}" height="{H}" tilewidth="{T}" tileheight="{T}" infinite="0" nextlayerid="5" nextobjectid="@@">',
-           ' <properties>', '  <property name="saison" value="printemps"/>', ' </properties>',
-           f' <tileset firstgid="1" name="tileset_printemps" tilewidth="{T}" tileheight="{T}" '
+           f'width="{W}" height="{H}" tilewidth="{T}" tileheight="{T}" infinite="0" nextlayerid="6" nextobjectid="@@">',
+           ' <properties>', f'  <property name="saison" value="{SEASON}"/>', ' </properties>',
+           f' <tileset firstgid="1" name="tileset_{SEASON}" tilewidth="{T}" tileheight="{T}" '
            f'tilecount="{TILECOUNT}" columns="{COLS}">',
-           f'  <image source="../tilesets/{TILESET_PNG.name}" width="{COLS * T}" height="{TILECOUNT // COLS * T}"/>',
+           f'  <image source="../tilesets/{tileset_path(SEASON).name}" width="{COLS * T}" height="{TILECOUNT // COLS * T}"/>',
            ' </tileset>']
+    if EXTRA_DECOR:
+        out.append(f' <tileset firstgid="{EXTRA_FIRSTGID}" source="../tilesets/{EXTRA_TSX}"/>')
     for lid, name, layer, ground in ((1, "sol", sol, True), (2, "decor", decor, False)):
         out += [f' <layer id="{lid}" name="{name}" width="{W}" height="{H}">',
-                '  <data encoding="csv">', layer_csv(layer, ground), '</data>', ' </layer>']
+                '  <data encoding="csv">', layer_csv(layer, ground, None if ground else {**MANUAL_DECOR, **EXTRA_DECOR}),
+                '</data>', ' </layer>']
     out.append(' <objectgroup id="3" name="collisions">')
     for name, typ, x, y, w, h in objs:
         out.append(f'  <object id="{oid}" name="{name}" type="{typ}" x="{x}" y="{y}" width="{w}" height="{h}"/>')
@@ -365,6 +424,12 @@ def write_tmx(sol, decor, objs, zones):
             out.append(f'  <object id="{oid}" name="{name}" x="{x}" y="{y}">\n   <point/>\n  </object>')
         else:
             out.append(f'  <object id="{oid}" name="{name}" x="{x}" y="{y}" width="{size[0] * T}" height="{size[1] * T}"/>')
+        oid += 1
+    out.append(' </objectgroup>')
+    out.append(' <objectgroup id="5" name="portes">')        # zones devant les portes
+    for name, typ, gx, gy in (("exit_gate", "exit", BX - 1, 2), ("entry_gate", "entrance", PX - 1, H - 3)):
+        out.append(f'  <object id="{oid}" name="{name}" type="{typ}" x="{gx * T}" y="{gy * T}" '
+                   f'width="{2 * T}" height="{T}"/>')
         oid += 1
     out += [' </objectgroup>', '</map>', '']
     OUT.parent.mkdir(parents=True, exist_ok=True)
@@ -381,9 +446,11 @@ def verify(img):
                  .getchannel("A").getbbox()}
     layers = {}
     for layer in root.iter("layer"):
-        gids = [int(v) for v in layer.find("data").text.replace("\n", "").split(",")]
+        gids = [int(v) & 0x0FFFFFFF for v in layer.find("data").text.replace("\n", "").split(",")]
         assert len(gids) == W * H, f"{layer.get('name')} : {len(gids)} cases"
-        bad = {gid for gid in gids if gid and (gid - 1) not in non_empty}
+        extra = ROOT / "assets" / "tilesets" / EXTRA_TSX
+        bad = {gid for gid in gids if gid and (gid - 1) not in non_empty
+               and not (EXTRA_DECOR and gid >= EXTRA_FIRSTGID and extra.exists())}
         assert not bad, f"{layer.get('name')} utilise des tiles vides/inexistants : {bad}"
         layers[layer.get("name")] = gids
     for obj in root.iter("object"):
@@ -402,10 +469,22 @@ def render(img, layers, preview_dir):
     out = Image.new("RGBA", (W * T, H * T), (0, 0, 0, 255))
     for name in ("sol", "decor"):
         for k, gid in enumerate(layers[name]):
-            if gid:
+            if gid and gid <= TILECOUNT:
                 out.alpha_composite(tiles[gid - 1], ((k % W) * T, (k // W) * T))
+    if EXTRA_DECOR:                              # tiles du tileset externe (avec retournements Tiled)
+        src = Image.open(ROOT / "assets" / "tilesets" / "flood1.png").convert("RGBA")
+        for (x, y), raw in EXTRA_DECOR.items():
+            local = (raw & 0x0FFFFFFF) - EXTRA_FIRSTGID
+            tile = src.crop(((local % 60) * T, (local // 60) * T, (local % 60 + 1) * T, (local // 60 + 1) * T))
+            if raw & 0x20000000:
+                tile = tile.transpose(Image.Transpose.TRANSPOSE)
+            if raw & 0x80000000:
+                tile = tile.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+            if raw & 0x40000000:
+                tile = tile.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+            out.alpha_composite(tile, (x * T, y * T))
     preview_dir.mkdir(parents=True, exist_ok=True)
-    out.save(preview_dir / "apercu_map_printemps.png")
+    out.save(preview_dir / f"apercu_map_{SEASON}.png")
     dbg = out.copy()
     draw = ImageDraw.Draw(dbg)
     root = ET.parse(OUT).getroot()
@@ -420,12 +499,16 @@ def render(img, layers, preview_dir):
                 draw.rectangle((x, y, x + w - 1, y + h - 1), outline=color, width=2)
     r = CLEAR_RADIUS * T
     draw.ellipse((CX * T - r, CY * T - r, CX * T + r, CY * T + r), outline=(255, 255, 0, 255), width=2)
-    dbg.save(preview_dir / "apercu_map_printemps_debug.png")
-    print(f"Apercus : {preview_dir / 'apercu_map_printemps.png'} (+ _debug)")
+    dbg.save(preview_dir / f"apercu_map_{SEASON}_debug.png")
+    print(f"Apercus : {preview_dir / f'apercu_map_{SEASON}.png'} (+ _debug)")
 
 
 def main():
-    img = Image.open(TILESET_PNG).convert("RGBA")
+    generate(Path(sys.argv[1]) if len(sys.argv) > 1 else None)
+
+
+def generate(preview_dir=None):
+    img = Image.open(tileset_path(SEASON)).convert("RGBA")
     g = build_terrain()
     sol = ground_layer(g)
     d = build_decor(g)
@@ -436,10 +519,10 @@ def main():
     counts = {}
     for name, *_ in d.items:
         counts[name] = counts.get(name, 0) + 1
-    print(f"Map : {OUT.relative_to(ROOT)} ({W}x{H}), deco : {counts}")
+    print(f"Map : {OUT.name} ({W}x{H}), deco : {counts}")
     layers = verify(img)
-    if len(sys.argv) > 1:
-        render(img, layers, Path(sys.argv[1]))
+    if preview_dir:
+        render(img, layers, preview_dir)
 
 
 if __name__ == "__main__":

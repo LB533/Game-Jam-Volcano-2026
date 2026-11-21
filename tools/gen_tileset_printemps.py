@@ -3,7 +3,10 @@
 
 Tiles 32x32, 8 colonnes. Palette maitresse uniquement, contour 1 px #2A1420
 sur les 4 voisins pour la deco, lumiere en haut a gauche.
-Usage : python3 tools/gen_tileset_printemps.py
+Usage : python3 tools/gen_tileset_printemps.py [saison ...]
+  saisons : printemps (defaut), ete, automne, hiver, ou "toutes".
+  Les autres saisons reprennent les memes sprites avec une palette recoloree
+  -> assets/tilesets/tileset_<saison>.png
 """
 import math
 import random
@@ -20,8 +23,9 @@ def hx(s):
     return (int(s[1:3], 16), int(s[3:5], 16), int(s[5:7], 16), 255)
 
 
-# Palette maitresse (guide de style, section 4)
-P = {k: hx(v) for k, v in {
+# Palette maitresse (guide de style, section 4). "water*" = eau des marais (memes couleurs
+# que le vert toxique au printemps, separees pour pouvoir devenir de la glace en hiver).
+BASE = {
     "out": "#2A1420", "deep": "#1A0810", "hi": "#FFF0EC",
     "flesh_d": "#7A2232", "flesh": "#B8404A", "flesh_l": "#E07C84", "flesh_p": "#F4B8B4",
     "pale_d": "#B0A070", "pale": "#E2D6A0", "pale_l": "#F4F0D8",
@@ -29,10 +33,38 @@ P = {k: hx(v) for k, v in {
     "rot": "#CCBA4A",
     "tox_d": "#7A9A1E", "tox": "#B8D43A", "tox_l": "#E2EE68",
     "veg_d": "#1E3A24", "veg": "#426C3A",
+    "water": "#7A9A1E", "water_d": "#426C3A", "water_hi": "#B8D43A", "water_hi2": "#E2EE68",
     "earth_k": "#1C0E0A", "earth_d": "#422818", "earth": "#644226", "earth_l": "#8A623C",
     "stone": "#9C8C78",
-}.items()}
-PALETTE = set(P.values())
+}
+# Recoloration par saison (d'apres la maquette des 4 biomes). vio* = feuillage du "cerisier",
+# veg*/tox_d = herbe + feuillage du chene, water* = marais.
+SEASONS = {
+    "printemps": {},
+    "ete": {"veg_d": "#3E4A1A", "veg": "#6E7A2C", "tox_d": "#9AA040",
+            "water": "#B4B65A", "water_d": "#8E9440", "water_hi": "#D4D488", "water_hi2": "#EEEAB0",
+            "vio_d": "#8A2438", "vio": "#C8445A", "vio_l": "#EE8A96"},
+    "automne": {"veg_d": "#4E2C14", "veg": "#7E4E22", "tox_d": "#A86A2C",
+                "water": "#C8862E", "water_d": "#9A6020", "water_hi": "#E2AC52", "water_hi2": "#F2D08A",
+                "vio_d": "#8C2E12", "vio": "#C85A1E", "vio_l": "#EE9440",
+                "earth_d": "#2E1A0C", "earth": "#46301A", "earth_l": "#5E4026"},
+    "hiver": {"veg_d": "#9AA8BC", "veg": "#D6DEE8", "tox_d": "#F2F6FA",
+              "water": "#9CB2C8", "water_d": "#7890AA", "water_hi": "#C2D2E2", "water_hi2": "#E6EEF6",
+              "vio_d": "#3E3452", "vio": "#62587E", "vio_l": "#9088AE"},
+}
+P = {}
+
+
+def use_season(season):
+    P.clear()
+    P.update({k: hx(v) for k, v in {**BASE, **SEASONS[season]}.items()})
+
+
+def tileset_path(season):
+    return ROOT / "assets" / "tilesets" / f"tileset_{season}.png"
+
+
+use_season("printemps")
 
 # Index des tiles (0-based, ligne par ligne). Les arbres occupent 2x2 tiles.
 EDGES = ["N", "S", "E", "W", "NE", "NW", "SE", "SW"]
@@ -186,16 +218,16 @@ def dirt(seed, rocks=False):
 
 def marsh(seed):
     r = random.Random(seed)
-    c = canvas(fill=P["tox_d"])
+    c = canvas(fill=P["water"])
     for _ in range(14):  # zones plus profondes
         cx, cy = r.randrange(T), r.randrange(T)
         for k in range(r.randrange(3, 7)):
-            c[cy][(cx + k) % T] = P["veg"]
+            c[cy][(cx + k) % T] = P["water_d"]
     for _ in range(9):  # vaguelettes : eclat en haut, creux dessous
         x, y = r.randrange(T), r.randrange(T)
         for k in range(3):
-            c[y][(x + k) % T] = P["tox"]
-            c[(y + 1) % T][(x + k + 1) % T] = P["veg"]
+            c[y][(x + k) % T] = P["water_hi"]
+            c[(y + 1) % T][(x + k + 1) % T] = P["water_d"]
     return c
 
 
@@ -206,10 +238,10 @@ def marsh_bubbles(seed):
             for x in range(cx - rad, cx + rad + 1):
                 d = math.hypot(x - cx, y - cy)
                 if rad - 0.6 <= d <= rad + 0.4:
-                    put(c, x, y, P["tox_l"] if (x - cx) + (y - cy) < 0 else P["tox"])
+                    put(c, x, y, P["water_hi2"] if (x - cx) + (y - cy) < 0 else P["water_hi"])
     put(c, 8, 9, P["hi"])
-    put(c, 26, 7, P["tox_l"])  # bulle qui eclate
-    put(c, 27, 6, P["tox"])
+    put(c, 26, 7, P["water_hi2"])  # bulle qui eclate
+    put(c, 27, 6, P["water_hi"])
     return c
 
 
@@ -490,7 +522,7 @@ def build():
     }
     for d in EDGES + INNER:
         tiles["dirt_" + d] = transition(d, dirt(8), "veg_d", ["earth_d"])
-        tiles["marsh_" + d] = transition(d, marsh(11), "veg_d", ["earth_d", "veg"])
+        tiles["marsh_" + d] = transition(d, marsh(11), "veg_d", ["earth_d", "water_d"])
 
     img = Image.new("RGBA", (COLS * T, ROWS * T), (0, 0, 0, 0))
 
@@ -521,23 +553,33 @@ def check_palette(img):
     for px in pixels(img):
         if px[3] == 0:
             continue
-        if px[3] != 255 or px not in PALETTE:
+        if px[3] != 255 or px not in set(P.values()):
             bad[px] = bad.get(px, 0) + 1
     return bad
 
 
-def main():
+def generate(season):
+    use_season(season)
     img = build()
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    img.save(OUT)
+    out = tileset_path(season)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    img.save(out)
     bad = check_palette(img)
     used = {px for px in pixels(img) if px[3] == 255}
-    print(f"Tileset : {OUT.relative_to(ROOT)} ({img.width}x{img.height}, {TILECOUNT} tiles de {T}x{T})")
-    print(f"Couleurs utilisees : {len(used)} / {len(PALETTE)} de la palette maitresse")
+    print(f"Tileset : {out.relative_to(ROOT)} ({img.width}x{img.height}, {TILECOUNT} tiles de {T}x{T})")
+    print(f"  couleurs utilisees : {len(used)} / {len(set(P.values()))} de la palette ({season})")
     if bad:
         print("ERREUR : couleurs hors palette :", bad)
         raise SystemExit(1)
-    print("OK : aucun pixel hors palette maitresse.")
+    print("  OK : aucun pixel hors palette.")
+
+
+def main():
+    import sys
+    args = sys.argv[1:] or ["printemps"]
+    for season in (list(SEASONS) if args == ["toutes"] else args):
+        generate(season)
+    use_season("printemps")
 
 
 if __name__ == "__main__":

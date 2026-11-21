@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2-2-geb83ddb9" orientation="orthogonal" renderorder="right-down" width="60" height="40" tilewidth="32" tileheight="32" infinite="0" nextlayerid="5" nextobjectid="108">
+<map version="1.10" tiledversion="1.10.2" orientation="orthogonal" renderorder="right-down" width="60" height="40" tilewidth="32" tileheight="32" infinite="0" nextlayerid="6" nextobjectid="110">
  <properties>
   <property name="saison" value="printemps"/>
  </properties>
  <tileset firstgid="1" name="tileset_printemps" tilewidth="32" tileheight="32" tilecount="80" columns="8">
   <image source="../tilesets/tileset_printemps.png" width="256" height="320"/>
  </tileset>
- <tileset firstgid="81" source="../../../../../Music/flood1.tsx"/>
+ <tileset firstgid="81" source="../tilesets/flood1.tsx"/>
  <layer id="1" name="sol" width="60" height="40">
   <data encoding="csv">
 4,7,3,3,7,7,7,7,7,7,1,7,7,7,7,7,7,7,5,7,7,7,7,7,4,3,1,7,7,20,19,7,3,7,7,7,7,7,7,6,6,7,7,7,7,7,7,4,7,7,7,7,7,7,7,7,1,1,5,5,
@@ -91,8 +91,8 @@
 0,0,0,0,0,0,0,0,0,0,0,57,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,73,74,
 67,68,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,60,0,0,0,0,0,0,0,0,0,0,0,0,0,0,60,0,0,60,0,0,0,60,0,0,0,0,0,0,0,0,0,0,0,0,0,65,66,
 75,76,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,73,74,
-67,68,0,51,0,49,67,68,67,68,67,68,0,0,65,66,67,68,0,0,0,0,50,0,67,68,67,68,0,0,0,0,67,68,67,68,65,66,0,51,0,50,67,68,0,49,0,53,67,68,0,53,67,68,49,0,67,68,0,0,
-75,76,0,0,0,0,75,76,75,76,75,76,0,50,73,74,75,76,49,0,49,0,0,0,75,76,75,76,0,51,0,51,75,76,75,76,73,74,49,0,53,0,75,76,51,0,49,0,75,76,53,0,75,76,0,53,75,76,51,0
+67,68,0,51,0,49,67,68,67,68,67,68,0,0,65,66,67,68,0,0,0,0,50,0,67,68,67,68,0,69,70,0,67,68,67,68,65,66,0,51,0,50,67,68,0,49,0,53,67,68,0,53,67,68,49,0,67,68,0,0,
+75,76,0,0,0,0,75,76,75,76,75,76,0,50,73,74,75,76,49,0,49,0,0,0,75,76,75,76,0,77,78,51,75,76,75,76,73,74,49,0,53,0,75,76,51,0,49,0,75,76,53,0,75,76,0,53,75,76,51,0
 </data>
  </layer>
  <objectgroup id="3" name="collisions">
@@ -209,5 +209,9 @@
   <object id="105" name="enemy_spawn" x="576" y="704" width="64" height="64"/>
   <object id="106" name="enemy_spawn" x="1344" y="544" width="64" height="64"/>
   <object id="107" name="enemy_spawn" x="800" y="320" width="64" height="64"/>
+ </objectgroup>
+ <objectgroup id="5" name="portes">
+  <object id="108" name="exit_gate" type="exit" x="928" y="64" width="64" height="32"/>
+  <object id="109" name="entry_gate" type="entrance" x="928" y="1184" width="64" height="32"/>
  </objectgroup>
 </map>
