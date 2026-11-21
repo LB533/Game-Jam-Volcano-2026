@@ -3,6 +3,7 @@ package io.github.gamejam.GameJam2026.entity.hero;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import io.github.gamejam.GameJam2026.entity.Entity;
 
@@ -18,6 +19,15 @@ public class Hero extends Entity {
     private static final float COMBO_WINDOW = 0.3f;
     private static final float THRUST_LUNGE_SPEED = 150f;
     private static final float SCALE = 0.5f;
+    private static final float SLASH_SIZE = 36f;
+    private static final float SLASH_OFFSET_Y = 12f;
+    private static final float SLASH_ACTIVE_FROM = 0.1f;
+    private static final float SLASH_ACTIVE_TO = 0.3f;
+    private static final float THRUST_WIDTH = 80f;
+    private static final float THRUST_HEIGHT = 16f;
+    private static final float THRUST_OFFSET_Y = 28f;
+    private static final float THRUST_ACTIVE_FROM = 0.14f;
+    private static final float THRUST_ACTIVE_TO = 0.28f;
     private static final float HITBOX_WIDTH = 30f;
     private static final float HITBOX_HEIGHT = 60f;
     // Width of the body alone, so mirrored attack frames (with long sword effects) stay in place.
@@ -25,6 +35,7 @@ public class Hero extends Entity {
 
     private final HeroAnimations animations;
     private final Vector2 moveInput = new Vector2();
+    private final Rectangle attackHitbox = new Rectangle();
     private boolean isAttackRequested;
     private boolean isAttackBuffered;
     private int currentAttackIndex;
@@ -85,6 +96,29 @@ public class Hero extends Entity {
             isAttackBuffered = false;
             changeState(HeroState.HURT);
         }
+    }
+
+    /**
+     * Zone hit by the current strike, or null outside its active frames. Slashes are squares
+     * in front of the body, the thrust is a long rectangle; both follow the mirrored sprite.
+     */
+    @Override
+    public Rectangle getAttackHitbox() {
+        if (state != HeroState.ATTACK) {
+            return null;
+        }
+        boolean isThrust = currentAttackIndex == HeroAnimations.THRUST_INDEX;
+        float from = isThrust ? THRUST_ACTIVE_FROM : SLASH_ACTIVE_FROM;
+        float to = isThrust ? THRUST_ACTIVE_TO : SLASH_ACTIVE_TO;
+        if (stateTime < from || stateTime > to) {
+            return null;
+        }
+        float width = isThrust ? THRUST_WIDTH : SLASH_SIZE;
+        float height = isThrust ? THRUST_HEIGHT : SLASH_SIZE;
+        float offsetY = isThrust ? THRUST_OFFSET_Y : SLASH_OFFSET_Y;
+        Rectangle body = getHitbox();
+        float x = isMirrored() ? body.x - width : body.x + body.width;
+        return attackHitbox.set(x, position.y + offsetY, width, height);
     }
 
     public HeroState getState() {

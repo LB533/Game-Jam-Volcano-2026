@@ -83,6 +83,11 @@ public abstract class Entity {
         return hitbox.setPosition(position.x + hitboxOffset.x, position.y + hitboxOffset.y);
     }
 
+    /** Zone currently hurting others, or null when this entity is not striking. */
+    public Rectangle getAttackHitbox() {
+        return null;
+    }
+
     public void takeDamage(int amount) {
         if (isInvincible() || isDead()) {
             return;
