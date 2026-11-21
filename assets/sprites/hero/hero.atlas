@@ -1,4 +1,4 @@
-Planche_de_sprites_ninja_samourai_pixel_art.png
+sprite-phase 2.png
 size: 1084,1451
 format: RGBA8888
 filter: Nearest,Nearest
@@ -26,9 +26,9 @@ hero_idle
   index: 2
 hero_walk_down
   rotate: false
-  xy: 40, 217
-  size: 94, 159
-  orig: 94, 159
+  xy: 40, 205
+  size: 94, 171
+  orig: 94, 171
   offset: 0, 0
   index: 0
 hero_walk_down
@@ -96,16 +96,16 @@ hero_walk_up
   index: 5
 hero_walk_side
   rotate: false
-  xy: 53, 553
-  size: 79, 153
-  orig: 79, 153
+  xy: 41, 550
+  size: 92, 156
+  orig: 92, 156
   offset: 0, 0
   index: 0
 hero_walk_side
   rotate: false
-  xy: 234, 554
-  size: 79, 152
-  orig: 79, 152
+  xy: 224, 550
+  size: 92, 156
+  orig: 92, 156
   offset: 0, 0
   index: 1
 hero_walk_side
@@ -138,9 +138,9 @@ hero_walk_side
   index: 5
 hero_attack
   rotate: false
-  xy: 75, 904
-  size: 94, 157
-  orig: 94, 157
+  xy: 75, 898
+  size: 94, 163
+  orig: 94, 163
   offset: 0, 0
   index: 0
 hero_attack
@@ -152,9 +152,9 @@ hero_attack
   index: 1
 hero_attack
   rotate: false
-  xy: 571, 902
-  size: 207, 157
-  orig: 207, 157
+  xy: 571, 897
+  size: 207, 162
+  orig: 207, 162
   offset: 0, 0
   index: 2
 hero_attack
@@ -180,9 +180,9 @@ hero_thrust
   index: 1
 hero_hurt
   rotate: false
-  xy: 92, 1254
-  size: 116, 166
-  orig: 116, 166
+  xy: 92, 1248
+  size: 116, 172
+  orig: 116, 172
   offset: 0, 0
   index: 0
 hero_dead
