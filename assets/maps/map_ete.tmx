@@ -207,7 +207,19 @@
   <object id="104" name="enemy_spawn" x="544" y="320" width="64" height="64"/>
  </objectgroup>
  <objectgroup id="5" name="gates">
-  <object id="105" name="exit_gate" type="exit" x="1376" y="64" width="64" height="32"/>
-  <object id="106" name="entry_gate" type="entrance" x="1280" y="1184" width="64" height="32"/>
+  <object id="105" name="exit_gate" x="1376" y="64" width="64" height="32">
+   <properties>
+    <property name="map" value="maps/map_automne.tmx"/>
+    <property name="spawn" value="player_spawn"/>
+    <property name="type" value="exit"/>
+   </properties>
+  </object>
+  <object id="106" name="entry_gate" x="1280" y="1184" width="64" height="32">
+   <properties>
+    <property name="map" value=""/>
+    <property name="spawn" value=""/>
+    <property name="type" value="entrance"/>
+   </properties>
+  </object>
  </objectgroup>
 </map>

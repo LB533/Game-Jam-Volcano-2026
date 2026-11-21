@@ -24,6 +24,7 @@ CLEAR_RADIUS = 8.5               # zone degagee autour du centre (en tiles)
 # gen_maps_saisons.py remplace ces variables par une disposition aleatoire pour les autres saisons.
 SEASON = "printemps"
 SEASON_EN = {"printemps": "spring", "ete": "summer", "automne": "autumn", "hiver": "winter"}
+NEXT_SEASON = {"printemps": "ete", "ete": "automne", "automne": "hiver", "hiver": None}  # ordre des niveaux
 OUT = ROOT / "assets" / "maps" / "map_printemps.tmx"
 PX, PY = CX, H - 3               # le joueur apparait en bas, au debut du chemin (en tiles)
 BX, BY = CX, 4                   # le boss garde la porte, en haut au bout du chemin (en tiles)
@@ -428,9 +429,17 @@ def write_tmx(sol, decor, objs, zones):
         oid += 1
     out.append(' </objectgroup>')
     out.append(' <objectgroup id="5" name="gates">')         # zones devant les portes
-    for name, typ, gx, gy in (("exit_gate", "exit", BX - 1, 2), ("entry_gate", "entrance", PX - 1, H - 3)):
-        out.append(f'  <object id="{oid}" name="{name}" type="{typ}" x="{gx * T}" y="{gy * T}" '
-                   f'width="{2 * T}" height="{T}"/>')
+    # Proprietes perso des portes (meme format que les sorties de l'autre projet) :
+    # map = map suivante, spawn = objet ou apparaitre, type = exit/victory/entrance
+    nxt = NEXT_SEASON[SEASON]
+    exit_props = {"map": f"maps/map_{nxt}.tmx", "spawn": "player_spawn", "type": "exit"} if nxt else \
+                 {"map": "", "spawn": "", "type": "victory"}
+    entry_props = {"map": "", "spawn": "", "type": "entrance"}
+    for name, gx, gy, props in (("exit_gate", BX - 1, 2, exit_props), ("entry_gate", PX - 1, H - 3, entry_props)):
+        out.append(f'  <object id="{oid}" name="{name}" x="{gx * T}" y="{gy * T}" width="{2 * T}" height="{T}">')
+        out.append('   <properties>')
+        out += [f'    <property name="{k}" value="{v}"/>' for k, v in props.items()]
+        out += ['   </properties>', '  </object>']
         oid += 1
     out += [' </objectgroup>', '</map>', '']
     OUT.parent.mkdir(parents=True, exist_ok=True)

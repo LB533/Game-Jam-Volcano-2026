@@ -210,7 +210,19 @@
   <object id="107" name="enemy_spawn" x="640" y="608" width="64" height="64"/>
  </objectgroup>
  <objectgroup id="5" name="gates">
-  <object id="108" name="exit_gate" type="exit" x="608" y="64" width="64" height="32"/>
-  <object id="109" name="entry_gate" type="entrance" x="832" y="1184" width="64" height="32"/>
+  <object id="108" name="exit_gate" x="608" y="64" width="64" height="32">
+   <properties>
+    <property name="map" value=""/>
+    <property name="spawn" value=""/>
+    <property name="type" value="victory"/>
+   </properties>
+  </object>
+  <object id="109" name="entry_gate" x="832" y="1184" width="64" height="32">
+   <properties>
+    <property name="map" value=""/>
+    <property name="spawn" value=""/>
+    <property name="type" value="entrance"/>
+   </properties>
+  </object>
  </objectgroup>
 </map>

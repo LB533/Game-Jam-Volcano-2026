@@ -211,7 +211,19 @@
   <object id="107" name="enemy_spawn" x="800" y="320" width="64" height="64"/>
  </objectgroup>
  <objectgroup id="5" name="gates">
-  <object id="108" name="exit_gate" type="exit" x="928" y="64" width="64" height="32"/>
-  <object id="109" name="entry_gate" type="entrance" x="928" y="1184" width="64" height="32"/>
+  <object id="108" name="exit_gate" x="928" y="64" width="64" height="32">
+   <properties>
+    <property name="map" value="maps/map_ete.tmx"/>
+    <property name="spawn" value="player_spawn"/>
+    <property name="type" value="exit"/>
+   </properties>
+  </object>
+  <object id="109" name="entry_gate" x="928" y="1184" width="64" height="32">
+   <properties>
+    <property name="map" value=""/>
+    <property name="spawn" value=""/>
+    <property name="type" value="entrance"/>
+   </properties>
+  </object>
  </objectgroup>
 </map>
