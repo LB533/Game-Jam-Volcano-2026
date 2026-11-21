@@ -16,7 +16,7 @@ import io.github.gamejam.GameJam2026.entity.enemies.EnemyType;
 /**
  * Summer boss: the hornet queen, mother of the flies. She circles the hero firing stingers,
  * hovers to aim, dives through the hero, then stays stunned (the moment to strike back).
- * She keeps laying flies, more of them once below half health.
+ * Below half health she circles faster. Laying flies exists but is disabled (IS_LAYING_ENABLED).
  */
 public class HornetBoss extends Enemy implements Boss {
     public static final String DISPLAY_NAME = "Hornet Queen";
@@ -43,6 +43,8 @@ public class HornetBoss extends Enemy implements Boss {
     private static final float STING_SCALE = 2f;
     private static final int STING_DAMAGE = 8;
 
+    /** Laying flies is turned off for now; set to true to bring it back. */
+    private static final boolean IS_LAYING_ENABLED = false;
     private static final float LAY_INTERVAL = 8f;
     private static final int LAY_COUNT = 2;
     private static final int ENRAGED_LAY_COUNT = 3;
@@ -181,6 +183,9 @@ public class HornetBoss extends Enemy implements Boss {
 
     /** The queen gives birth to the next generation of flies around her. */
     private void layEggs(float delta) {
+        if (!IS_LAYING_ENABLED) {
+            return;
+        }
         layTimer += delta;
         if (layTimer < LAY_INTERVAL) {
             return;
