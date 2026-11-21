@@ -8,20 +8,34 @@ import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.ObjectMap;
 
-/** Loads the enemies atlas once and hands out shared animations. */
+/** Loads one enemy atlas (regular enemies or a boss) once and hands out shared animations. */
 public class EnemyAssets implements Disposable {
     public static final String ATLAS_PATH = "sprites/enemies/enemies.atlas";
+    public static final String BOSS_SPRING_ATLAS_PATH = "sprites/bosses/boss_spring.atlas";
     public static final String SPORE_REGION = "spore";
 
+    private final String atlasPath;
     private TextureAtlas atlas;   // null until load(), or if the file is missing
     private final ObjectMap<String, Animation<TextureRegion>> animations = new ObjectMap<>();
 
+    /** The regular enemies atlas. */
+    public EnemyAssets() {
+        this(ATLAS_PATH);
+    }
+
+    public EnemyAssets(String atlasPath) {
+        this.atlasPath = atlasPath;
+    }
+
     /** Call once at startup. A missing atlas is logged, not fatal: enemies are just invisible. */
     public void load() {
-        if (Gdx.files.internal(ATLAS_PATH).exists()) {
-            atlas = new TextureAtlas(Gdx.files.internal(ATLAS_PATH));
+        if (atlas != null) {
+            return;
+        }
+        if (Gdx.files.internal(atlasPath).exists()) {
+            atlas = new TextureAtlas(Gdx.files.internal(atlasPath));
         } else {
-            Gdx.app.log("EnemyAssets", "Missing atlas, enemies will be invisible: " + ATLAS_PATH);
+            Gdx.app.error("EnemyAssets", "Missing atlas, enemies will be invisible: " + atlasPath);
         }
     }
 

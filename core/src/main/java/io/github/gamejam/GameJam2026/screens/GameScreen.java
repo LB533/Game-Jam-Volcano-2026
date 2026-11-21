@@ -18,9 +18,11 @@ import io.github.gamejam.GameJam2026.entity.enemies.Enemy;
 import io.github.gamejam.GameJam2026.entity.enemies.EnemyAssets;
 import io.github.gamejam.GameJam2026.entity.enemies.EnemySeparation;
 import io.github.gamejam.GameJam2026.entity.enemies.EnemyType;
+import io.github.gamejam.GameJam2026.entity.enemies.bosses.EarthwormBoss;
 import io.github.gamejam.GameJam2026.entity.hero.Hero;
 import io.github.gamejam.GameJam2026.entity.hero.HeroAnimations;
 import io.github.gamejam.GameJam2026.input.GameInput;
+import io.github.gamejam.GameJam2026.ui.BossHealthBar;
 import io.github.gamejam.GameJam2026.ui.DebugRenderer;
 import io.github.gamejam.GameJam2026.ui.HealthBar;
 
@@ -36,6 +38,7 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner {
     private static final float TEST_SPAWN_RADIUS = 250f;
     /** Temporary spore flower spots (bottom-left corners), around the hero's start. */
     private static final float[][] TEST_FLOWER_SPOTS = {{90f, 330f}, {500f, 330f}, {300f, 40f}};
+    private static final float TEST_BOSS_OFFSET_X = 260f;
 
     private final OrthographicCamera camera = new OrthographicCamera();
     private final Viewport viewport = new ExtendViewport(VIEW_WIDTH, VIEW_HEIGHT, camera);
@@ -44,17 +47,30 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner {
     private final HeroAnimations heroAnimations = new HeroAnimations();
     private final Hero hero = new Hero(heroAnimations, 304f, 224f);
     private final EnemyAssets enemyAssets = new EnemyAssets();
+    private final EnemyAssets bossAssets = new EnemyAssets(EnemyAssets.BOSS_SPRING_ATLAS_PATH);
     private final Array<Enemy> enemies = new Array<>();
+    private Enemy boss;
     private final Array<Projectile> projectiles = new Array<>();
     private final DebugRenderer debugRenderer = new DebugRenderer();
     private final HealthBar healthBar = new HealthBar();
+    private final BossHealthBar bossHealthBar = new BossHealthBar();
     private final Matrix4 hudProjection = new Matrix4();
     private final Vector2 heroCenter = new Vector2();
     private boolean isDebugVisible;
 
     public GameScreen() {
         enemyAssets.load();
-        spawnTestEnemies();
+        bossAssets.load();
+        // Regular enemies are off while the boss is being tuned; call spawnTestEnemies() to bring them back.
+        spawnBoss();
+    }
+
+    /** Temporary: the spring boss appears at the start, to the right of the hero. */
+    private void spawnBoss() {
+        boss = EntityFactory.createBoss(0, bossAssets,
+                hero.getPosition().x + TEST_BOSS_OFFSET_X, hero.getPosition().y);
+        boss.setTarget(hero);
+        enemies.add(boss);
     }
 
     /** Temporary: a ring of larvae and a few spore flowers, until the wave system exists. */
@@ -156,6 +172,10 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner {
         hudProjection.setToOrtho2D(0f, 0f, viewport.getWorldWidth(), viewport.getWorldHeight());
         healthBar.render(hudProjection, viewport.getWorldHeight(),
                 hero.getHealth(), hero.getMaxHealth());
+        if (boss != null && !boss.isDead()) {
+            bossHealthBar.render(hudProjection, batch, viewport.getWorldWidth(),
+                    EarthwormBoss.DISPLAY_NAME, boss.getHealth(), boss.getMaxHealth());
+        }
         if (isDebugVisible) {
             debugRenderer.render(camera.combined, hero);
             for (Enemy enemy : enemies) {
@@ -176,5 +196,7 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner {
         healthBar.dispose();
         heroAnimations.dispose();
         enemyAssets.dispose();
+        bossAssets.dispose();
+        bossHealthBar.dispose();
     }
 }

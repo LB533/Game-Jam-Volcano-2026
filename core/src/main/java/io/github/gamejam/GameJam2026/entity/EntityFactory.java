@@ -7,6 +7,7 @@ import io.github.gamejam.GameJam2026.combat.ProjectileSpawner;
 import io.github.gamejam.GameJam2026.entity.enemies.Enemy;
 import io.github.gamejam.GameJam2026.entity.enemies.EnemyAssets;
 import io.github.gamejam.GameJam2026.entity.enemies.EnemyType;
+import io.github.gamejam.GameJam2026.entity.enemies.bosses.EarthwormBoss;
 import io.github.gamejam.GameJam2026.entity.enemies.behavior.ChaseBehavior;
 import io.github.gamejam.GameJam2026.entity.enemies.behavior.ShootBehavior;
 
@@ -48,9 +49,15 @@ public final class EntityFactory {
     }
 
     /**
-     * Creates the boss of the given season (0 = spring … 3 = winter).
+     * Creates the boss of the given season (0 = spring … 3 = winter), from that season's boss atlas.
      */
-    public static Entity createBoss(int season, float x, float y) {
-        throw new UnsupportedOperationException("TODO: return new Boss(...)");
+    public static Enemy createBoss(int season, EnemyAssets bossAssets, float x, float y) {
+        switch (season) {
+            case 0:
+                return new EarthwormBoss(bossAssets, x, y);
+            default:
+                // TODO: summer, autumn and winter bosses.
+                throw new IllegalArgumentException("No boss yet for season " + season);
+        }
     }
 }

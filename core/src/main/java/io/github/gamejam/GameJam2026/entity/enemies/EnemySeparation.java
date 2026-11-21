@@ -25,8 +25,8 @@ public final class EnemySeparation {
     }
 
     private static void separate(Enemy first, Enemy second) {
-        boolean firstStatic = first.getType().isStatic();
-        boolean secondStatic = second.getType().isStatic();
+        boolean firstStatic = !first.isPushable();
+        boolean secondStatic = !second.isPushable();
         if (firstStatic && secondStatic) {
             return;
         }

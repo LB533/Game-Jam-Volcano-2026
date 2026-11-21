@@ -4,7 +4,9 @@ package io.github.gamejam.GameJam2026.entity.enemies;
 public enum EnemyType {
     //                  speed, health, damage, atlas region,          s/frame, scale, hitbox in frame pixels (x, y, w, h)
     SPRING_LARVA(        35f,   3,      10,     "spring_larva",        0.12f,   2f,    2, 4, 28, 14),
-    SPRING_SPORE_FLOWER(  0f,   4,      8,      "spring_spore_flower", 0.15f,   2f,    5, 0, 22, 28);
+    SPRING_SPORE_FLOWER(  0f,   4,      8,      "spring_spore_flower", 0.15f,   2f,    5, 0, 22, 28),
+    // Boss: its own atlas (boss_spring.atlas); 64x64 frames, the body rising out of the hole.
+    SPRING_EARTHWORM(    80f,   30,     15,     "earthworm_idle",      0.15f,   2f,    15, 9, 26, 54);
 
     public final float speed;
     public final int maxHealth;
