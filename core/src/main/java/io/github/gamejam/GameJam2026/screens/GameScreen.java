@@ -3,6 +3,8 @@ package io.github.gamejam.GameJam2026.screens;
 import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.math.Matrix4;
+import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.ExtendViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
@@ -28,6 +30,8 @@ public class GameScreen extends ScreenAdapter {
     private final Hero hero = new Hero(heroAnimations, 304f, 224f);
     private final DebugRenderer debugRenderer = new DebugRenderer();
     private final HealthBar healthBar = new HealthBar();
+    private final Matrix4 hudProjection = new Matrix4();
+    private final Vector2 heroCenter = new Vector2();
     private boolean isDebugVisible;
 
     @Override
@@ -41,13 +45,22 @@ public class GameScreen extends ScreenAdapter {
             hero.takeDamage(10);
         }
 
+        // The camera follows the hero's body; set before apply() so the matrix is rebuilt.
+        hero.getHitbox().getCenter(heroCenter);
+        camera.position.set(heroCenter.x, heroCenter.y, 0f);
+
         ScreenUtils.clear(0.15f, 0.15f, 0.2f, 1f);
         viewport.apply();
+        if (isDebugVisible) {
+            debugRenderer.renderGrid(camera);
+        }
         batch.setProjectionMatrix(camera.combined);
         batch.begin();
         hero.render(batch);
         batch.end();
-        healthBar.render(camera.combined, viewport.getWorldHeight(),
+        // The HUD uses its own fixed projection so it does not move with the camera.
+        hudProjection.setToOrtho2D(0f, 0f, viewport.getWorldWidth(), viewport.getWorldHeight());
+        healthBar.render(hudProjection, viewport.getWorldHeight(),
                 hero.getHealth(), hero.getMaxHealth());
         if (isDebugVisible) {
             debugRenderer.render(camera.combined, hero);
