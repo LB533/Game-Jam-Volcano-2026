@@ -1,0 +1,50 @@
+package io.github.gamejam.GameJam2026.entity.enemies.behavior;
+
+import com.badlogic.gdx.graphics.g2d.Animation;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.math.Vector2;
+import io.github.gamejam.GameJam2026.combat.Projectile;
+import io.github.gamejam.GameJam2026.combat.ProjectileSpawner;
+import io.github.gamejam.GameJam2026.entity.Entity;
+import io.github.gamejam.GameJam2026.entity.enemies.Enemy;
+
+/** Stays in place and fires a slow shot at the target every few seconds, when in range. */
+public class ShootBehavior implements EnemyBehavior {
+    private static final float RANGE = 350f;
+    private static final float SHOT_SPEED = 120f;     // slow enough to dodge
+    private static final float SHOT_LIFETIME = 4f;
+    private static final float SHOT_SIZE = 12f;
+    private static final float SHOT_SCALE = 2f;
+
+    private final ProjectileSpawner spawner;
+    private final Animation<TextureRegion> shotAnimation;
+    private final float interval;
+    private final Vector2 from = new Vector2();
+    private final Vector2 to = new Vector2();
+    private float cooldown;
+
+    public ShootBehavior(ProjectileSpawner spawner, Animation<TextureRegion> shotAnimation, float interval) {
+        this.spawner = spawner;
+        this.shotAnimation = shotAnimation;
+        this.interval = interval;
+        this.cooldown = MathUtils.random(interval);   // shooters don't all fire at the same time
+    }
+
+    @Override
+    public void update(Enemy enemy, Entity target, float delta) {
+        cooldown -= delta;
+        if (cooldown > 0f) {
+            return;
+        }
+        enemy.getHitbox().getCenter(from);
+        target.getHitbox().getCenter(to);
+        if (from.dst(to) > RANGE) {
+            return;   // ready, waits for the target to come in range
+        }
+        to.sub(from);
+        spawner.spawn(new Projectile(from.x, from.y, to.x, to.y, SHOT_SPEED, enemy.getAttackDamage(),
+                SHOT_LIFETIME, SHOT_SIZE, shotAnimation, SHOT_SCALE));
+        cooldown = interval;
+    }
+}
