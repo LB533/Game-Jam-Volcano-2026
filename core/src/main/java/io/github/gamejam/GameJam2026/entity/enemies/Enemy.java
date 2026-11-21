@@ -1,0 +1,69 @@
+package io.github.gamejam.GameJam2026.entity.enemies;
+
+import com.badlogic.gdx.graphics.g2d.Animation;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
+
+import io.github.gamejam.GameJam2026.entity.Entity;
+import io.github.gamejam.GameJam2026.entity.enemies.behavior.EnemyBehavior;
+
+/** An enemy = a type (stats) + a behavior (moveset) + an animation. */
+public class Enemy extends Entity {
+    private final EnemyType type;
+    private final EnemyBehavior behavior;
+    private final Animation<TextureRegion> animation;   // null = no sprite yet
+    private Entity target;
+    private float stateTime = 0f;
+    private boolean facingLeft = false;
+
+    public Enemy(EnemyType type, EnemyBehavior behavior, Animation<TextureRegion> animation, float x, float y) {
+        super(x, y, type.speed, type.maxHealth);
+        this.type = type;
+        this.behavior = behavior;
+        this.animation = animation;
+        this.attackDamage = type.damage;
+        hitbox.setSize(30, 16);   // larva body fills only the lower half of its 32x32 frame
+    }
+
+    @Override
+    public void update(float delta) {
+        updateTimers(delta);
+        if (target == null || isDead()) {
+            return;
+        }
+        behavior.update(this, target, delta);
+        if (collidesWith(target) && canAttack()) {
+            // contact damage: touching is enough, no range check; limited by cooldown + target invincibility
+            target.takeDamage(attackDamage);
+            attackTimer = attackCooldown;
+        }
+        if (velocity.x != 0) {
+            facingLeft = velocity.x < 0;   // looks where it crawls, i.e. toward the hero
+        }
+        if (animation != null) {
+            stateTime += delta;
+            sprite = animation.getKeyFrame(stateTime, true);
+        }
+    }
+
+    @Override
+    public void render(SpriteBatch batch) {
+        if (sprite == null) {
+            return;
+        }
+        float w = sprite.getRegionWidth();
+        float h = sprite.getRegionHeight();
+        // negative width = mirrored image
+        batch.draw(sprite,
+                   facingLeft ? position.x + w : position.x, position.y,
+                   facingLeft ? -w : w, h);
+    }
+
+    public void setTarget(Entity target) {
+        this.target = target;
+    }
+
+    public EnemyType getType() {
+        return type;
+    }
+}

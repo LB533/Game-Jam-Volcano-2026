@@ -49,6 +49,7 @@ public class Hero extends Entity {
 
     @Override
     public void update(float delta) {
+        updateTimers(delta);
         stateTime += delta;
         if (state == HeroState.DEAD) {
             return;
@@ -76,8 +77,10 @@ public class Hero extends Entity {
 
     @Override
     public void takeDamage(int amount) {
+        int healthBefore = health;
         super.takeDamage(amount);
-        if (!isDead()) {
+        // No hurt reaction when the hit was ignored (invincible) or killed the hero.
+        if (health < healthBefore && !isDead()) {
             nextAttackIndex = 0;
             isAttackBuffered = false;
             changeState(HeroState.HURT);
