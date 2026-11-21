@@ -1,12 +1,14 @@
 package io.github.gamejam.GameJam2026.screens;
 
-import com.badlogic.gdx.Game;
-import com.badlogic.gdx.Screen;
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.maps.MapLayer;
+import com.badlogic.gdx.maps.MapObject;
+import com.badlogic.gdx.maps.MapProperties;
+import com.badlogic.gdx.maps.objects.RectangleMapObject;
 import com.badlogic.gdx.maps.tiled.TiledMap;
-import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
 import com.badlogic.gdx.maps.tiled.TmxMapLoader;
 import com.badlogic.gdx.maps.tiled.renderers.OrthogonalTiledMapRenderer;
 import com.badlogic.gdx.math.MathUtils;
@@ -35,7 +37,8 @@ import io.github.gamejam.GameJam2026.ui.HealthBar;
 
 /**
  * The in-game screen: feeds the input to the hero, then updates and draws the hero,
- * the enemies and their projectiles.
+ * the enemies and their projectiles. Leads to the game over screen when the hero dies
+ * and to the next map once the boss is dead and the hero reaches the exit.
  */
 public class GameScreen extends ScreenAdapter implements ProjectileSpawner {
 
@@ -45,7 +48,17 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner {
     private static final float TEST_SPAWN_RADIUS = 250f;
     /** Temporary spore flower spots (bottom-left corners), around the hero's start. */
     private static final float[][] TEST_FLOWER_SPOTS = {{90f, 330f}, {500f, 330f}, {300f, 40f}};
-    private static final float TEST_BOSS_OFFSET_X = 260f;
+    /** Fallbacks used if the map has no "spawns" layer. */
+    private static final float DEFAULT_HERO_X = 304f;
+    private static final float DEFAULT_HERO_Y = 224f;
+    private static final float DEFAULT_BOSS_OFFSET_X = 260f;
+    /** Height of the hero's collision box: only the feet, so it can walk behind trees and bushes. */
+    private static final float FOOT_HEIGHT = 16f;
+    /** Seconds the death animation plays before the game over screen appears. */
+    private static final float DEATH_DELAY = 1.5f;
+
+    private final float mapWidth;
+    private final float mapHeight;
 
     private final OrthographicCamera camera = new OrthographicCamera();
     private final Viewport viewport = new ExtendViewport(VIEW_WIDTH, VIEW_HEIGHT, camera);
@@ -55,9 +68,13 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner {
     private final TiledMap map;
     private final String mapFile;
     private final OrthogonalTiledMapRenderer mapRenderer;
-    private final TiledMapTileLayer walls;
+    /** Solid rectangles read from the "collisions" object layer of the map. */
+    private final Array<Rectangle> solids = new Array<>();
+    /** Exit gates read from the "portes" object layer (type "exit"). */
+    private final Array<RectangleMapObject> exits = new Array<>();
+    private final Rectangle footBox = new Rectangle();
     private final HeroAnimations heroAnimations = new HeroAnimations();
-    private final Hero hero = new Hero(heroAnimations, 304f, 224f);
+    private final Hero hero = new Hero(heroAnimations, DEFAULT_HERO_X, DEFAULT_HERO_Y);
     private final EnemyAssets enemyAssets = new EnemyAssets();
     private final EnemyAssets bossAssets = new EnemyAssets(EnemyAssets.BOSS_SPRING_ATLAS_PATH);
     private final Array<Enemy> enemies = new Array<>();
@@ -69,13 +86,23 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner {
     private final Matrix4 hudProjection = new Matrix4();
     private final Vector2 heroCenter = new Vector2();
     private boolean isDebugVisible;
+    private float deathTimer;
 
     public GameScreen(Main game, String mapFile) {
         this.game = game;
         this.mapFile = mapFile;
         map = new TmxMapLoader().load(mapFile);
+        MapProperties props = map.getProperties();
+        mapWidth = props.get("width", Integer.class) * props.get("tilewidth", Integer.class);
+        mapHeight = props.get("height", Integer.class) * props.get("tileheight", Integer.class);
         mapRenderer = new OrthogonalTiledMapRenderer(map);
-        walls = (TiledMapTileLayer) map.getLayers().get("walls");
+
+        loadSolids();
+        loadExits();
+
+        // The hero starts at the map's player_spawn (libGDX already flips Tiled's y axis).
+        Vector2 heroSpawn = readSpawn("player_spawn", DEFAULT_HERO_X, DEFAULT_HERO_Y);
+        hero.setPosition(heroSpawn.x, heroSpawn.y);
 
         enemyAssets.load();
         bossAssets.load();
@@ -83,10 +110,55 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner {
         spawnBoss();
     }
 
-    /** Temporary: the spring boss appears at the start, to the right of the hero. */
+    /** Reads the rectangles of the "collisions" object layer; marshes stay walkable. */
+    private void loadSolids() {
+        MapLayer collisionLayer = map.getLayers().get("collisions");
+        if (collisionLayer == null) {
+            return;
+        }
+        for (MapObject object : collisionLayer.getObjects()) {
+            String type = object.getProperties().get("type", "", String.class);
+            if (object instanceof RectangleMapObject && !"marsh".equals(type)) {
+                solids.add(((RectangleMapObject) object).getRectangle());
+            }
+        }
+    }
+
+    /** Gates of the "portes" layer whose type is "exit". */
+    private void loadExits() {
+        MapLayer gates = map.getLayers().get("portes");
+        if (gates == null) {
+            return;
+        }
+        for (MapObject object : gates.getObjects()) {
+            String type = object.getProperties().get("type", "", String.class);
+            if (object instanceof RectangleMapObject && "exit".equals(type)) {
+                exits.add((RectangleMapObject) object);
+            }
+        }
+    }
+
+    /** Position of a named point in the "spawns" layer, or the fallback if it is missing. */
+    private Vector2 readSpawn(String name, float fallbackX, float fallbackY) {
+        MapLayer spawns = map.getLayers().get("spawns");
+        if (spawns != null) {
+            MapObject object = spawns.getObjects().get(name);
+            if (object != null) {
+                Float x = object.getProperties().get("x", Float.class);
+                Float y = object.getProperties().get("y", Float.class);
+                if (x != null && y != null) {
+                    return new Vector2(x, y);
+                }
+            }
+        }
+        return new Vector2(fallbackX, fallbackY);
+    }
+
+    /** The spring boss appears at the map's boss_spawn. */
     private void spawnBoss() {
-        boss = EntityFactory.createBoss(0, bossAssets,
-                hero.getPosition().x + TEST_BOSS_OFFSET_X, hero.getPosition().y);
+        Vector2 spawn = readSpawn("boss_spawn",
+            hero.getPosition().x + DEFAULT_BOSS_OFFSET_X, hero.getPosition().y);
+        boss = EntityFactory.createBoss(0, bossAssets, spawn.x, spawn.y);
         boss.setTarget(hero);
         enemies.add(boss);
     }
@@ -116,6 +188,64 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner {
     @Override
     public void spawn(Projectile projectile) {
         projectiles.add(projectile);
+    }
+
+    /** Collision box of the hero: the bottom of its body only. */
+    private Rectangle heroFeet() {
+        Rectangle body = hero.getHitbox();
+        return footBox.set(body.x, body.y, body.width, FOOT_HEIGHT);
+    }
+
+    /** True if the box overlaps any solid rectangle of the map. */
+    private boolean isBlocked(Rectangle box) {
+        for (Rectangle solid : solids) {
+            if (solid.overlaps(box)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Moves the hero, then undoes any axis of the move that ends inside a solid (so it slides along walls). */
+    private void updateHero(float delta) {
+        float oldX = hero.getPosition().x;
+        float oldY = hero.getPosition().y;
+
+        hero.handleInput(input.getMoveDirection(), input.isAttackPressed());
+        hero.update(delta);
+
+        float newX = hero.getPosition().x;
+        float newY = hero.getPosition().y;
+
+        hero.setPosition(newX, oldY);                // try the X move alone
+        if (isBlocked(heroFeet())) {
+            newX = oldX;
+        }
+        hero.setPosition(newX, newY);                // then the Y move
+        if (isBlocked(heroFeet())) {
+            newY = oldY;
+        }
+        hero.setPosition(newX, newY);
+    }
+
+    /** Goes to the next map when the hero touches an exit and the boss is dead. Returns true if it left. */
+    private boolean checkExit() {
+        if (boss != null && !boss.isDead()) {
+            return false;                            // the exit stays locked while the boss lives
+        }
+        for (RectangleMapObject gate : exits) {
+            if (gate.getRectangle().overlaps(hero.getHitbox())) {
+                String nextMap = gate.getProperties().get("map", "", String.class);
+                if (nextMap.isEmpty()) {
+                    Gdx.app.error("exit", "Exit has no 'map' property");
+                    return false;
+                }
+                game.setScreen(new GameScreen(game, nextMap));
+                dispose();
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Damages every enemy touched by the hero's active strike; enemy invincibility stops multi-hits. */
@@ -148,8 +278,7 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner {
 
     @Override
     public void render(float delta) {
-        hero.handleInput(input.getMoveDirection(), input.isAttackPressed());
-        hero.update(delta);
+        updateHero(delta);
         applyHeroStrike();
         for (int i = enemies.size - 1; i >= 0; i--) {
             Enemy enemy = enemies.get(i);
@@ -160,6 +289,21 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner {
         }
         EnemySeparation.resolve(enemies);
         updateProjectiles(delta);
+
+        // Game over: let the death animation play, then switch screens.
+        if (hero.isDead()) {
+            deathTimer += delta;
+            if (deathTimer >= DEATH_DELAY) {
+                game.setScreen(new GameOverScreen(game));
+                dispose();
+                return;
+            }
+        }
+        // Next map: only once the boss is dead and the hero touches the exit.
+        if (checkExit()) {
+            return;
+        }
+
         if (input.isMenuButtonPressed()) {
             game.setScreen(new GameMenuScreen(game, this, hero));
             return;
@@ -173,10 +317,25 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner {
 
         // The camera follows the hero's body; set before apply() so the matrix is rebuilt.
         hero.getHitbox().getCenter(heroCenter);
-        camera.position.set(heroCenter.x, heroCenter.y, 0f);
+
+        // Never show more than the map: zoom in if the view is bigger than the map.
+        camera.zoom = Math.min(1f, Math.min(mapWidth / camera.viewportWidth,
+            mapHeight / camera.viewportHeight));
+        float halfW = camera.viewportWidth * camera.zoom / 2f;
+        float halfH = camera.viewportHeight * camera.zoom / 2f;
+
+        // Follow the hero, but stop at the map's edges.
+        camera.position.set(
+            MathUtils.clamp(heroCenter.x, halfW, mapWidth - halfW),
+            MathUtils.clamp(heroCenter.y, halfH, mapHeight - halfH),
+            0f);
 
         ScreenUtils.clear(0.15f, 0.15f, 0.2f, 1f);
         viewport.apply();
+
+        mapRenderer.setView(camera);   // uses the camera that follows the hero
+        mapRenderer.render();          // draws all visible tile layers
+
         if (isDebugVisible) {
             debugRenderer.renderGrid(camera);
         }
@@ -193,10 +352,10 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner {
         // The HUD uses its own fixed projection so it does not move with the camera.
         hudProjection.setToOrtho2D(0f, 0f, viewport.getWorldWidth(), viewport.getWorldHeight());
         healthBar.render(hudProjection, viewport.getWorldHeight(),
-                hero.getHealth(), hero.getMaxHealth());
+            hero.getHealth(), hero.getMaxHealth());
         if (boss != null && !boss.isDead()) {
             bossHealthBar.render(hudProjection, batch, viewport.getWorldWidth(),
-                    EarthwormBoss.DISPLAY_NAME, boss.getHealth(), boss.getMaxHealth());
+                EarthwormBoss.DISPLAY_NAME, boss.getHealth(), boss.getMaxHealth());
         }
         if (isDebugVisible) {
             debugRenderer.render(camera.combined, hero);
@@ -213,6 +372,8 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner {
 
     @Override
     public void dispose() {
+        mapRenderer.dispose();
+        map.dispose();
         batch.dispose();
         debugRenderer.dispose();
         healthBar.dispose();
