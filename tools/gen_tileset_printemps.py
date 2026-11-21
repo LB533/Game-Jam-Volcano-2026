@@ -46,10 +46,11 @@ for i, d in enumerate(EDGES + INNER):
     TILES["dirt_" + d] = 16 + i
     TILES["marsh_" + d] = 32 + i
 for i, n in enumerate(["bush", "bush_flowers", "rock", "rock_small", "stump",
-                       "mushrooms", "eggs", "sign", "log_larvae", "fence_h", "fence_v"]):
+                       "mushrooms", "eggs", "sign", "log_larvae", "fence_h", "fence_v", "burrow"]):
     TILES[n] = 48 + i
 TREES = {"tree_cherry": 64, "tree_oak": 66}  # coin haut gauche, bloc 2x2
-for name, top in TREES.items():
+BIG = dict(TREES, gate=68)                   # tous les sprites 64x64 (2x2 tiles)
+for name, top in BIG.items():
     TILES[name] = top
 TILECOUNT = COLS * ROWS
 
@@ -397,6 +398,55 @@ def fence_v():
     return outline(c)
 
 
+def burrow():
+    """Terrier d'ou sortent les ennemis : butte de terre, trou sombre, bave toxique."""
+    c = canvas()
+    blob(c, 16, 23, 14, 7, ("earth_l", "earth", "earth_d"))
+    blob(c, 16, 22, 7.5, 3.8, ("deep", "deep", "deep"))
+    for x in range(10, 23):                    # levre du trou eclairee
+        if c[19][x] == P["deep"]:
+            c[18][x] = P["earth_l"]
+    for x, y in ((11, 24), (12, 25), (12, 26), (20, 25), (21, 25)):  # bave qui deborde
+        put(c, x, y, P["tox"])
+    put(c, 12, 27, P["tox_d"])
+    put(c, 11, 23, P["hi"])
+    for x, y in ((5, 20), (27, 22), (24, 27)):  # mottes
+        put(c, x, y, P["earth_d"])
+    put(c, 7, 26, P["earth_k"])
+    return outline(c)
+
+
+def gate():
+    """Porte en bois dans le mur de foret, piliers de pierre et lianes malades (64x64)."""
+    c = canvas(64, 64)
+    stone = ("pale", "stone", "earth")
+    rect_x(c, 18, 16, 45, 62, ("earth_l", "earth", "earth_d"))      # battants
+    for x in (24, 31, 32, 39):                                        # planches + jointure centrale
+        for y in range(16, 63):
+            put(c, x, y, P["earth_d"] if x not in (31, 32) else P["deep"])
+    for y in (30, 52):                                                # traverses
+        rect_y(c, 18, y, 45, y + 2, ("earth_l", "earth_d", "earth_k"))
+    put(c, 36, 41, P["earth_k"])                                      # une seule poignee
+    put(c, 36, 42, P["earth_k"])
+    rect_x(c, 7, 14, 17, 62, stone)                                   # piliers
+    rect_x(c, 46, 14, 56, 62, stone)
+    rect_y(c, 4, 8, 59, 15, stone)                                    # linteau
+    for x, y in ((12, 26), (13, 27), (51, 40), (50, 41), (10, 48)):   # fissures
+        put(c, x, y, P["earth_d"])
+    vine = [(5, 9), (6, 10), (7, 11), (8, 12), (8, 13), (9, 14), (9, 15), (10, 16), (10, 17), (9, 18),
+            (9, 19), (10, 20), (20, 9), (21, 10), (22, 11), (22, 12), (23, 13), (23, 14), (23, 15),
+            (24, 16), (24, 17), (40, 10), (41, 11), (41, 12), (42, 13), (42, 14), (55, 9), (54, 10),
+            (54, 11), (53, 12), (53, 13), (54, 14), (54, 15), (55, 16), (55, 17), (55, 18), (54, 19),
+            (54, 20), (55, 21), (55, 22)]
+    for i, (x, y) in enumerate(vine):                                 # lianes sur le haut
+        put(c, x, y, P["veg"] if i % 3 else P["tox_d"])
+    for x, y in ((10, 9), (30, 9), (47, 9)):                          # fleurs corrompues
+        flower(c, x, y, "vio_l", "vio_d", "rot")
+    put(c, 9, 15, P["rot"])
+    put(c, 6, 9, P["hi"])
+    return outline(c)
+
+
 def tree(kind):
     c = canvas(64, 64)
     if kind == "cherry":
@@ -436,7 +486,7 @@ def build():
         "marsh_bubbles": marsh_bubbles(11), "marsh_eggs": marsh_eggs(11),
         "bush": bush(), "bush_flowers": bush(True), "rock": rock(), "rock_small": rock(True),
         "stump": stump(), "mushrooms": mushrooms(), "eggs": eggs(), "sign": sign(),
-        "log_larvae": log_larvae(), "fence_h": fence_h(), "fence_v": fence_v(),
+        "log_larvae": log_larvae(), "fence_h": fence_h(), "fence_v": fence_v(), "burrow": burrow(),
     }
     for d in EDGES + INNER:
         tiles["dirt_" + d] = transition(d, dirt(8), "veg_d", ["earth_d"])
@@ -453,8 +503,8 @@ def build():
 
     for name, c in tiles.items():
         paste(c, TILES[name])
-    for name, top in TREES.items():
-        big = tree(name.split("_")[1])
+    for name, top in BIG.items():
+        big = gate() if name == "gate" else tree(name.split("_")[1])
         for ty in range(2):
             for tx in range(2):
                 part = [row[tx * T:(tx + 1) * T] for row in big[ty * T:(ty + 1) * T]]

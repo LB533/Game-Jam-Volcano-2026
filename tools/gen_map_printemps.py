@@ -13,13 +13,15 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from gen_tileset_printemps import COLS, EDGES, INNER, OUT as TILESET_PNG, T, TILECOUNT, TILES, TREES  # noqa: E402
+from gen_tileset_printemps import BIG, COLS, OUT as TILESET_PNG, T, TILECOUNT, TILES, TREES  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets" / "maps" / "map_printemps.tmx"
 W, H = 60, 40
 CX, CY = W // 2, H // 2          # centre de la map (en tiles)
 CLEAR_RADIUS = 8.5               # zone degagee autour du centre (en tiles)
+PX, PY = CX, H - 3               # le joueur apparait en bas, au debut du chemin (en tiles)
+BX, BY = CX, 4                   # le boss garde la porte, en haut au bout du chemin (en tiles)
 rng = random.Random(2026)
 
 # ---------- sol ----------
@@ -32,33 +34,24 @@ def build_terrain():
             for x in range(x0, x1 + 1):
                 g[y][x] = kind
 
-    fill("d", 24, 15, 35, 24)              # place centrale
-    fill("d", 0, CY - 1, W - 1, CY)        # chemin horizontal (2 tiles)
-    fill("d", CX - 1, 0, CX, H - 1)        # chemin vertical (2 tiles)
-    fill("m", 7, 6, 15, 10)                # marais nord-ouest (en L)
+    fill("d", 24, 15, 35, 24)              # place centrale (arene)
+    fill("m", 7, 6, 15, 10)               # marais nord-ouest (en L)
     fill("m", 10, 11, 15, 13)
     fill("m", 43, 27, 52, 32)              # marais sud-est (en L)
     fill("m", 43, 25, 47, 26)
-    for pts in PATHS:                      # petits chemins sinueux (2 tiles de large)
-        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
-            for y in range(min(y0, y1), max(y0, y1) + 2):
-                for x in range(min(x0, x1), max(x0, x1) + 2):
-                    if g[y][x] == "g":
-                        g[y][x] = "d"
+    for (x0, y0), (x1, y1) in zip(PATH, PATH[1:]):  # chemin unique (2 tiles de large)
+        for y in range(min(y0, y1), max(y0, y1) + 2):
+            for x in range(min(x0, x1), max(x0, x1) + 2):
+                if g[y][x] == "g":
+                    g[y][x] = "d"
     fix_terrain(g)
     return g
 
 
-# Chemins : liste de points (coin haut gauche du pinceau 2x2), relies en segments droits.
-PATHS = [
-    [(19, 18), (19, 11), (24, 11), (24, 0)],               # nord-ouest, vers la foret
-    [(17, 16), (17, 15), (8, 15)],                         # vers le marais nord-ouest
-    [(40, 18), (40, 13), (48, 13), (48, 0)],               # nord-est
-    [(31, 6), (40, 6), (40, 13)],                          # boucle nord-est
-    [(8, 21), (8, 28), (17, 28), (17, 38)],                # sud-ouest
-    [(2, 34), (8, 34), (8, 28)],                           # sud-ouest vers l'ouest
-    [(31, 28), (37, 28), (37, 34), (54, 34), (54, 21)],    # sud-est, contourne le marais
-]
+# Chemin unique : depart du joueur (bas) -> place centrale -> porte gardee par le boss (haut).
+# Points = coin haut gauche du pinceau 2x2, relies en segments droits.
+PATH = [(CX - 1, H - 2), (CX - 1, 34), (12, 34), (12, 27), (24, 27), (24, 20),   # depart -> place
+        (34, 20), (34, 11), (47, 11), (47, 5), (CX - 1, 5), (CX - 1, 0)]         # place -> porte
 
 
 def fix_terrain(g):
@@ -168,6 +161,8 @@ class Decor:
                     return False
                 if abs(cx + 0.5 - CX) < 5 and cy < 8:                 # zone du boss
                     return False
+                if (cx + 0.5 - PX) ** 2 + (cy + 0.5 - PY) ** 2 < 25:  # depart du joueur
+                    return False
         for cy in range(y - margin, y + size + margin):               # un tile d'air autour
             for cx in range(x - margin, x + size + margin):
                 if 0 <= cx < W and 0 <= cy < H and self.occ[cy][cx] and not border:
@@ -175,7 +170,7 @@ class Decor:
         return True
 
     def place(self, name, x, y, border=False, margin=1):
-        size = 2 if name in TREES else 1
+        size = 2 if name in BIG else 1
         if not self.free(x, y, size, margin, border):
             return False
         top = TILES[name]
@@ -200,10 +195,9 @@ def build_decor(g):
             [(x, y) for y in range(2, H - 2, 2) for x in (0, W - 2)]
     props = ["bush"] * 6 + ["bush_flowers"] * 3 + ["rock"] * 3 + ["rock_small"] * 2 + \
             ["stump"] * 2 + ["log_larvae"] * 2 + ["mushrooms", "eggs"]
+    d.place("gate", BX - 1, 0, border=True)                    # porte gardee par le boss, mur du haut
     for x, y in slots:                                         # bord : arbres + bosquets de props
-        if rng.random() < 0.5:
-            d.place(rng.choice(["tree_oak"] * 2 + ["tree_cherry"]), x, y, border=True)
-        else:
+        if not (rng.random() < 0.5 and d.place(rng.choice(["tree_oak"] * 2 + ["tree_cherry"]), x, y, border=True)):
             for dy in range(2):
                 for dx in range(2):
                     d.place(rng.choice(props), x + dx, y + dy, border=True)
@@ -242,7 +236,7 @@ def build_decor(g):
 
 def alpha_bbox(img, name):
     """Boite englobante des pixels opaques du sprite (pixels, relative au coin du sprite)."""
-    size = 2 if name in TREES else 1
+    size = 2 if name in BIG else 1
     i = TILES[name]
     ox, oy = (i % COLS) * T, (i // COLS) * T
     return img.crop((ox, oy, ox + size * T, oy + size * T)).getchannel("A").getbbox()
@@ -251,7 +245,7 @@ def alpha_bbox(img, name):
 def collisions(g, d, img):
     objs = []
     for name, x, y, size, border in d.items:
-        if name in ("mushrooms", "eggs") or border:   # traversable, ou deja couvert par border_*
+        if name in ("mushrooms", "eggs", "burrow") or border:   # traversable, ou deja couvert par border_*
             continue
         bx0, by0, bx1, by1 = alpha_bbox(img, name)
         if name in TREES:                        # seulement le bas de l'arbre (tronc + bas du feuillage)
@@ -310,22 +304,26 @@ def layer_csv(layer, ground):
 
 
 def enemy_spawns(g, d):
-    """Zones de spawn ennemis 2x2 : bandes du bord + entrees de chemins + points dans l'arene."""
-    zones = [(4, 2, W - 8, 2), (4, H - 4, W - 8, 2), (2, 4, 2, H - 8), (W - 4, 4, 2, H - 8)]
-    wanted = [(x, 2) for x in range(W - 1) if g[2][x] == "d" and g[2][x - 1] != "d"]          # haut
-    wanted += [(x, H - 4) for x in range(W - 1) if g[H - 3][x] == "d" and g[H - 3][x - 1] != "d"]  # bas
-    wanted += [(2, y) for y in range(H - 1) if g[y][2] == "d" and g[y - 1][2] != "d"]          # gauche
-    wanted += [(W - 4, y) for y in range(H - 1) if g[y][W - 3] == "d" and g[y - 1][W - 3] != "d"]  # droite
-    wanted += [(6, 17), (13, 21), (21, 33), (26, 5), (36, 10), (52, 8), (45, 21), (40, 36),
-               (51, 23), (6, 4), (53, 4), (5, 32)]                                            # arene
+    """Zones de spawn ennemis 2x2, chacune avec un terrier, reparties dans l'arene.
+    Aucune pres du depart du joueur, du boss ou dans la zone degagee du centre."""
+    zones = []
+    wanted = [(20, 3), (40, 3), (3, 10), (56, 30), (56, 12), (3, 24),
+              (6, 17),(13, 21), (21, 33), (26, 5), (36, 10), (52, 8), (45, 21), (40, 36),
+               (51, 23), (6, 4), (53, 4), (5, 32), (18, 22), (42, 17), (25, 10)]              # arene
     for x0, y0 in wanted:
         for x, y in sorted(((x0 + dx, y0 + dy) for dx in range(-2, 3) for dy in range(-2, 3)),
                            key=lambda p: abs(p[0] - x0) + abs(p[1] - y0)):
             cells = [(x + i, y + j) for i in range(2) for j in range(2)]
             if all(2 <= cx < W - 2 and 2 <= cy < H - 2 and not d.occ[cy][cx] and g[cy][cx] != "m"
-                   for cx, cy in cells) and (x + 1 - CX) ** 2 + (y + 1 - CY) ** 2 >= 100:
-                if (x, y, 2, 2) not in zones:
-                    zones.append((x, y, 2, 2))
+                   for cx, cy in cells) \
+                    and (x + 1 - CX) ** 2 + (y + 1 - CY) ** 2 >= CLEAR_RADIUS ** 2 \
+                    and (x + 1 - PX) ** 2 + (y + 1 - PY) ** 2 >= 12 ** 2 \
+                    and (x + 1 - BX) ** 2 + (y + 1 - BY) ** 2 >= 7 ** 2:
+                zones.append((x, y, 2, 2))
+                d.layer[y][x] = TILES["burrow"]               # terrier visible (traversable)
+                for cx, cy in cells:
+                    d.occ[cy][cx] = True
+                d.items.append(("burrow", x, y, 1, False))
                 break
     return zones
 
@@ -349,7 +347,7 @@ def write_tmx(sol, decor, objs, zones):
         oid += 1
     out.append(' </objectgroup>')
     out.append(' <objectgroup id="4" name="spawns">')
-    spawns = [("player_spawn", CX * T, CY * T, None), ("boss_spawn", CX * T, 5 * T, None)]
+    spawns = [("player_spawn", PX * T, PY * T + T // 2, None), ("boss_spawn", BX * T, BY * T + T // 2, None)]
     spawns += [("enemy_spawn", x * T, y * T, (w, h)) for x, y, w, h in zones]
     for name, x, y, size in spawns:
         if size is None:
