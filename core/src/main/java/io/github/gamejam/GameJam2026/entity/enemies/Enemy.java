@@ -22,9 +22,9 @@ public class Enemy extends Entity {
         this.behavior = behavior;
         this.animation = animation;
         this.attackDamage = type.damage;
-        // larva body: lower half of its 32x32 frame (measured on the sprite), scaled like the drawing
+        // hitbox measured on the sprite (see EnemyType), scaled like the drawing
         float s = type.scale;
-        setHitbox(2 * s, 4 * s, 28 * s, 14 * s);
+        setHitbox(type.hitboxX * s, type.hitboxY * s, type.hitboxWidth * s, type.hitboxHeight * s);
     }
 
     @Override

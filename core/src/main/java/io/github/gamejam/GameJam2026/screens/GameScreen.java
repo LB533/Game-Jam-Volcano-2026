@@ -9,6 +9,8 @@ import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.ExtendViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
+import io.github.gamejam.GameJam2026.combat.Projectile;
+import io.github.gamejam.GameJam2026.combat.ProjectileSpawner;
 import io.github.gamejam.GameJam2026.entity.EntityFactory;
 import io.github.gamejam.GameJam2026.entity.enemies.Enemy;
 import io.github.gamejam.GameJam2026.entity.enemies.EnemyAssets;
@@ -21,14 +23,17 @@ import io.github.gamejam.GameJam2026.ui.DebugRenderer;
 import io.github.gamejam.GameJam2026.ui.HealthBar;
 
 /**
- * The in-game screen: feeds the input to the hero, then updates and draws the hero and the enemies.
+ * The in-game screen: feeds the input to the hero, then updates and draws the hero,
+ * the enemies and their projectiles.
  */
-public class GameScreen extends ScreenAdapter {
+public class GameScreen extends ScreenAdapter implements ProjectileSpawner {
 
     private static final float VIEW_WIDTH = 640f;
     private static final float VIEW_HEIGHT = 480f;
     private static final int TEST_LARVA_COUNT = 8;
     private static final float TEST_SPAWN_RADIUS = 250f;
+    /** Temporary spore flower spots (bottom-left corners), around the hero's start. */
+    private static final float[][] TEST_FLOWER_SPOTS = {{90f, 330f}, {500f, 330f}, {300f, 40f}};
 
     private final OrthographicCamera camera = new OrthographicCamera();
     private final Viewport viewport = new ExtendViewport(VIEW_WIDTH, VIEW_HEIGHT, camera);
@@ -38,27 +43,41 @@ public class GameScreen extends ScreenAdapter {
     private final Hero hero = new Hero(heroAnimations, 304f, 224f);
     private final EnemyAssets enemyAssets = new EnemyAssets();
     private final Array<Enemy> enemies = new Array<>();
+    private final Array<Projectile> projectiles = new Array<>();
     private final DebugRenderer debugRenderer = new DebugRenderer();
     private final HealthBar healthBar = new HealthBar();
     private boolean isDebugVisible;
 
     public GameScreen() {
         enemyAssets.load();
-        spawnTestLarvae();
+        spawnTestEnemies();
     }
 
-    /** Temporary: a ring of larvae around the hero, until the wave system exists. */
-    private void spawnTestLarvae() {
+    /** Temporary: a ring of larvae and a few spore flowers, until the wave system exists. */
+    private void spawnTestEnemies() {
         float centerX = hero.getPosition().x;
         float centerY = hero.getPosition().y;
         for (int i = 0; i < TEST_LARVA_COUNT; i++) {
             float angle = i * MathUtils.PI2 / TEST_LARVA_COUNT;
             float x = centerX + MathUtils.cos(angle) * TEST_SPAWN_RADIUS;
             float y = centerY + MathUtils.sin(angle) * TEST_SPAWN_RADIUS;
-            Enemy larva = EntityFactory.createEnemy(EnemyType.SPRING_LARVA, enemyAssets, x, y);
-            larva.setTarget(hero);
-            enemies.add(larva);
+            addEnemy(EnemyType.SPRING_LARVA, x, y);
         }
+        for (float[] spot : TEST_FLOWER_SPOTS) {
+            addEnemy(EnemyType.SPRING_SPORE_FLOWER, spot[0], spot[1]);
+        }
+    }
+
+    private void addEnemy(EnemyType type, float x, float y) {
+        Enemy enemy = EntityFactory.createEnemy(type, enemyAssets, this, x, y);
+        enemy.setTarget(hero);
+        enemies.add(enemy);
+    }
+
+    /** Called by shooting enemies (see ShootBehavior). */
+    @Override
+    public void spawn(Projectile projectile) {
+        projectiles.add(projectile);
     }
 
     /** Damages every enemy touched by the hero's active strike; enemy invincibility stops multi-hits. */
@@ -70,6 +89,21 @@ public class GameScreen extends ScreenAdapter {
         for (Enemy enemy : enemies) {
             if (strike.overlaps(enemy.getHitbox())) {
                 enemy.takeDamage(hero.getAttackDamage());
+            }
+        }
+    }
+
+    /** Moves the shots, hurts the hero on contact, and drops shots that hit or expired. */
+    private void updateProjectiles(float delta) {
+        for (int i = projectiles.size - 1; i >= 0; i--) {
+            Projectile projectile = projectiles.get(i);
+            projectile.update(delta);
+            if (projectile.isAlive() && !hero.isDead() && projectile.getHitbox().overlaps(hero.getHitbox())) {
+                hero.takeDamage(projectile.getDamage());
+                projectile.hit();
+            }
+            if (!projectile.isAlive()) {
+                projectiles.removeIndex(i);
             }
         }
     }
@@ -87,6 +121,7 @@ public class GameScreen extends ScreenAdapter {
             }
         }
         EnemySeparation.resolve(enemies);
+        updateProjectiles(delta);
         if (input.isDebugTogglePressed()) {
             isDebugVisible = !isDebugVisible;
         }
@@ -102,6 +137,9 @@ public class GameScreen extends ScreenAdapter {
             enemy.render(batch);
         }
         hero.render(batch);
+        for (Projectile projectile : projectiles) {
+            projectile.render(batch);
+        }
         batch.end();
         healthBar.render(camera.combined, viewport.getWorldHeight(),
                 hero.getHealth(), hero.getMaxHealth());

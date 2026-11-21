@@ -11,6 +11,7 @@ import com.badlogic.gdx.utils.ObjectMap;
 /** Loads the enemies atlas once and hands out shared animations. */
 public class EnemyAssets implements Disposable {
     public static final String ATLAS_PATH = "sprites/enemies/enemies.atlas";
+    public static final String SPORE_REGION = "spore";
 
     private TextureAtlas atlas;   // null until load(), or if the file is missing
     private final ObjectMap<String, Animation<TextureRegion>> animations = new ObjectMap<>();
@@ -26,17 +27,22 @@ public class EnemyAssets implements Disposable {
 
     /** Returns the looping animation for this enemy type, or null if its art is not there yet. */
     public Animation<TextureRegion> getAnimation(EnemyType type) {
-        if (animations.containsKey(type.regionName)) {
-            return animations.get(type.regionName);
+        return getAnimation(type.regionName, type.frameDuration);
+    }
+
+    /** Same, for any region of the enemies atlas (e.g. a projectile like {@link #SPORE_REGION}). */
+    public Animation<TextureRegion> getAnimation(String regionName, float frameDuration) {
+        if (animations.containsKey(regionName)) {
+            return animations.get(regionName);
         }
         Animation<TextureRegion> animation = null;
         if (atlas != null) {
-            Array<TextureAtlas.AtlasRegion> frames = atlas.findRegions(type.regionName);
+            Array<TextureAtlas.AtlasRegion> frames = atlas.findRegions(regionName);
             if (frames.size > 0) {
-                animation = new Animation<TextureRegion>(type.frameDuration, frames, Animation.PlayMode.LOOP);
+                animation = new Animation<TextureRegion>(frameDuration, frames, Animation.PlayMode.LOOP);
             }
         }
-        animations.put(type.regionName, animation);
+        animations.put(regionName, animation);
         return animation;
     }
 
