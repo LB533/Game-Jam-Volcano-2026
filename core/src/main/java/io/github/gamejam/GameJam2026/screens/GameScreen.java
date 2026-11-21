@@ -35,6 +35,7 @@ import io.github.gamejam.GameJam2026.input.GameInput;
 import io.github.gamejam.GameJam2026.ui.BossHealthBar;
 import io.github.gamejam.GameJam2026.ui.DebugRenderer;
 import io.github.gamejam.GameJam2026.ui.HealthBar;
+import io.github.gamejam.GameJam2026.world.SeasonWave;
 
 /**
  * The in-game screen: feeds the input to the hero, then updates and draws the hero,
@@ -45,10 +46,10 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner, Enem
 
     private static final float VIEW_WIDTH = 640f;
     private static final float VIEW_HEIGHT = 480f;
-    private static final int TEST_LARVA_COUNT = 8;
-    private static final float TEST_SPAWN_RADIUS = 250f;
-    /** Temporary spore flower spots (bottom-left corners), around the hero's start. */
-    private static final float[][] TEST_FLOWER_SPOTS = {{90f, 330f}, {500f, 330f}, {300f, 40f}};
+    /** Enemy spawn points closer than this to the hero's start are skipped (no ambush on arrival). */
+    private static final float MIN_SPAWN_DISTANCE = 250f;
+    /** Pause between the last regular enemy's death and the boss's arrival. */
+    private static final float BOSS_ARRIVAL_DELAY = 1f;
     /** What the debug keys 1 to 9 spawn (debug mode only); the hornet queen is a boss (key 5). */
     private static final EnemyType[] DEBUG_SPAWN_TYPES = {
         EnemyType.SPRING_LARVA, EnemyType.SPRING_SPORE_FLOWER,
@@ -73,6 +74,8 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner, Enem
 
     private final float mapWidth;
     private final float mapHeight;
+    /** 0 = spring ... 3 = winter, from the map file name. */
+    private final int season;
 
     private final OrthographicCamera camera = new OrthographicCamera();
     private final Viewport viewport = new ExtendViewport(VIEW_WIDTH, VIEW_HEIGHT, camera);
@@ -107,6 +110,9 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner, Enem
     private final Vector2 heroCenter = new Vector2();
     private boolean isDebugVisible;
     private float deathTimer;
+    /** The season boss only comes once the wave is cleared; the exit opens once it is dead. */
+    private boolean isBossSpawned;
+    private float bossArrivalTimer;
 
     public GameScreen(Main game, String mapFile) {
         this.game = game;
@@ -130,8 +136,8 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner, Enem
         for (EnemyAssets assets : bossAssets) {
             assets.load();
         }
-        // Regular enemies are off while the boss is being tuned; call spawnTestEnemies() to bring them back.
-        spawnBoss(seasonForMap(mapFile));
+        season = seasonForMap(mapFile);
+        spawnWave();
     }
 
     /** The season of a map, from its file name (map_printemps, map_ete, map_automne, map_hiver). */
@@ -205,18 +211,48 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner, Enem
         enemies.add(boss);
     }
 
-    /** Temporary: a ring of larvae and a few spore flowers, until the wave system exists. */
-    private void spawnTestEnemies() {
-        float centerX = hero.getPosition().x;
-        float centerY = hero.getPosition().y;
-        for (int i = 0; i < TEST_LARVA_COUNT; i++) {
-            float angle = i * MathUtils.PI2 / TEST_LARVA_COUNT;
-            float x = centerX + MathUtils.cos(angle) * TEST_SPAWN_RADIUS;
-            float y = centerY + MathUtils.sin(angle) * TEST_SPAWN_RADIUS;
-            addEnemy(EnemyType.SPRING_LARVA, x, y);
+    /** Places the season's fixed group of enemies on the map's enemy_spawn points, shuffled. */
+    private void spawnWave() {
+        Array<Vector2> points = readEnemySpawnPoints();
+        points.shuffle();
+        EnemyType[] wave = SeasonWave.composition(season);
+        if (points.size < wave.length) {
+            Gdx.app.error("GameScreen", mapFile + " has " + points.size + " usable enemy_spawn points for "
+                    + wave.length + " enemies; some enemies are left out");
         }
-        for (float[] spot : TEST_FLOWER_SPOTS) {
-            addEnemy(EnemyType.SPRING_SPORE_FLOWER, spot[0], spot[1]);
+        for (int i = 0; i < wave.length && i < points.size; i++) {
+            addEnemy(wave[i], points.get(i).x, points.get(i).y);
+        }
+    }
+
+    /** All "enemy_spawn" points of the "spawns" layer, except those too close to the hero's start. */
+    private Array<Vector2> readEnemySpawnPoints() {
+        Array<Vector2> points = new Array<>();
+        MapLayer spawns = map.getLayers().get("spawns");
+        if (spawns == null) {
+            return points;
+        }
+        Vector2 heroStart = hero.getPosition();
+        for (MapObject object : spawns.getObjects()) {
+            Float x = object.getProperties().get("x", Float.class);
+            Float y = object.getProperties().get("y", Float.class);
+            if ("enemy_spawn".equals(object.getName()) && x != null && y != null
+                    && heroStart.dst(x, y) >= MIN_SPAWN_DISTANCE) {
+                points.add(new Vector2(x, y));
+            }
+        }
+        return points;
+    }
+
+    /** Once every regular enemy is dead, the season boss arrives after a short pause. */
+    private void updateBossArrival(float delta) {
+        if (isBossSpawned || enemies.size > 0) {
+            return;
+        }
+        bossArrivalTimer += delta;
+        if (bossArrivalTimer >= BOSS_ARRIVAL_DELAY) {
+            spawnBoss(season);
+            isBossSpawned = true;
         }
     }
 
@@ -285,8 +321,8 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner, Enem
 
     /** Goes to the next map when the hero touches an exit and the boss is dead. Returns true if it left. */
     private boolean checkExit() {
-        if (boss != null && !boss.isDead()) {
-            return false;                            // the exit stays locked while the boss lives
+        if (!isBossSpawned || (boss != null && !boss.isDead())) {
+            return false;                            // locked until the season boss has come and died
         }
         for (RectangleMapObject gate : exits) {
             if (gate.getRectangle().overlaps(hero.getHitbox())) {
@@ -345,6 +381,7 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner, Enem
         }
         EnemySeparation.resolve(enemies);
         updateProjectiles(delta);
+        updateBossArrival(delta);
 
         // Game over: let the death animation play, then switch screens.
         if (hero.isDead()) {
