@@ -13,6 +13,8 @@ public class EnemyAssets implements Disposable {
     public static final String ATLAS_PATH = "sprites/enemies/enemies.atlas";
     public static final String BOSS_SPRING_ATLAS_PATH = "sprites/bosses/boss_spring.atlas";
     public static final String BOSS_SUMMER_ATLAS_PATH = "sprites/bosses/boss_summer.atlas";
+    public static final String BOSS_AUTUMN_ATLAS_PATH = "sprites/bosses/boss_autumn.atlas";
+    public static final String BOSS_WINTER_ATLAS_PATH = "sprites/bosses/boss_winter.atlas";
     public static final String SPORE_REGION = "spore";
     public static final String SEED_REGION = "seed";
     public static final String AUTUMN_SPORE_REGION = "autumn_spore";

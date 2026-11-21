@@ -10,6 +10,8 @@ import io.github.gamejam.GameJam2026.entity.enemies.EnemyAssets;
 import io.github.gamejam.GameJam2026.entity.enemies.EnemyType;
 import io.github.gamejam.GameJam2026.entity.enemies.bosses.EarthwormBoss;
 import io.github.gamejam.GameJam2026.entity.enemies.bosses.HornetBoss;
+import io.github.gamejam.GameJam2026.entity.enemies.bosses.ReaperBoss;
+import io.github.gamejam.GameJam2026.entity.enemies.bosses.ScarecrowBoss;
 import io.github.gamejam.GameJam2026.entity.enemies.behavior.ChaseBehavior;
 import io.github.gamejam.GameJam2026.entity.enemies.behavior.ShootBehavior;
 import io.github.gamejam.GameJam2026.entity.enemies.behavior.ZigzagBehavior;
@@ -105,8 +107,11 @@ public final class EntityFactory {
                 return new EarthwormBoss(bossAssets, x, y);
             case 1:
                 return new HornetBoss(bossAssets, enemySpawner, projectileSpawner, x, y);
+            case 2:
+                return new ScarecrowBoss(bossAssets, projectileSpawner, x, y);
+            case 3:
+                return new ReaperBoss(bossAssets, projectileSpawner, x, y);
             default:
-                // TODO: autumn and winter bosses.
                 throw new IllegalArgumentException("No boss yet for season " + season);
         }
     }

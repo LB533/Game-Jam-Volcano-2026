@@ -17,7 +17,11 @@ public enum EnemyType {
     // Boss: its own atlas (boss_spring.atlas); 64x64 frames, the body rising out of the hole.
     SPRING_EARTHWORM(    80f,   30,     15,     "earthworm_idle",      0.15f,   2f,    15, 9, 26, 54),
     // Boss: boss_summer.atlas; 64x64 side view, hitbox on the body without the wings.
-    SUMMER_HORNET_QUEEN(220f,   40,     15,     "hornet_fly",          0.05f,   2f,    6, 10, 50, 28);
+    SUMMER_HORNET_QUEEN(220f,   40,     15,     "hornet_fly",          0.05f,   2f,    6, 10, 50, 28),
+    // Boss: boss_autumn.atlas; 64x64 front view, hitbox on the torso and stake (not the arms).
+    AUTUMN_SCARECROW(     0f,   50,     12,     "scarecrow_idle",      0.2f,    2f,    18, 0, 28, 54),
+    // Final boss: boss_winter.atlas; 64x64 side view, hitbox on the robe (not the scythe).
+    WINTER_REAPER(       60f,   60,     15,     "reaper_float",        0.15f,   2f,    16, 6, 30, 50);
 
     public final float speed;
     public final int maxHealth;

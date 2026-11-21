@@ -58,4 +58,15 @@ public class GameInput {
         }
         return 0;
     }
+
+    /** Dev shortcut: 0 (top row or numpad) spawns the autumn boss. */
+    public boolean isDebugAutumnBossPressed() {
+        return Gdx.input.isKeyJustPressed(Keys.NUM_0) || Gdx.input.isKeyJustPressed(Keys.NUMPAD_0);
+    }
+
+    /** Dev shortcut: minus (top row or numpad) spawns the winter boss. */
+    public boolean isDebugWinterBossPressed() {
+        return Gdx.input.isKeyJustPressed(Keys.MINUS)
+                || Gdx.input.isKeyJustPressed(Keys.NUMPAD_SUBTRACT);
+    }
 }

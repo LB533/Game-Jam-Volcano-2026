@@ -1,0 +1,35 @@
+boss_autumn.png
+size:256,136
+format:RGBA8888
+filter:Nearest,Nearest
+repeat:none
+scarecrow_idle
+  index:0
+  bounds:0,0,64,64
+scarecrow_idle
+  index:1
+  bounds:64,0,64,64
+scarecrow_idle
+  index:2
+  bounds:128,0,64,64
+scarecrow_idle
+  index:3
+  bounds:192,0,64,64
+scarecrow_vanish
+  index:0
+  bounds:0,64,64,64
+scarecrow_vanish
+  index:1
+  bounds:64,64,64,64
+scarecrow_vanish
+  index:2
+  bounds:128,64,64,64
+scarecrow_vanish
+  index:3
+  bounds:192,64,64,64
+straw
+  index:0
+  bounds:0,128,8,8
+straw
+  index:1
+  bounds:8,128,8,8

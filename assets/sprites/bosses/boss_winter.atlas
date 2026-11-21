@@ -1,0 +1,35 @@
+boss_winter.png
+size:256,136
+format:RGBA8888
+filter:Nearest,Nearest
+repeat:none
+reaper_float
+  index:0
+  bounds:0,0,64,64
+reaper_float
+  index:1
+  bounds:64,0,64,64
+reaper_float
+  index:2
+  bounds:128,0,64,64
+reaper_float
+  index:3
+  bounds:192,0,64,64
+reaper_attack
+  index:0
+  bounds:0,64,64,64
+reaper_attack
+  index:1
+  bounds:64,64,64,64
+reaper_attack
+  index:2
+  bounds:128,64,64,64
+reaper_attack
+  index:3
+  bounds:192,64,64,64
+soul
+  index:0
+  bounds:0,128,8,8
+soul
+  index:1
+  bounds:8,128,8,8

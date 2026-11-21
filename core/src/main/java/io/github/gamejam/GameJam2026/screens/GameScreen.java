@@ -51,6 +51,8 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner, Enem
     private static final float DEBUG_SPAWN_DISTANCE = 200f;
     private static final int SPRING = 0;
     private static final int SUMMER = 1;
+    private static final int AUTUMN = 2;
+    private static final int WINTER = 3;
 
     private final OrthographicCamera camera = new OrthographicCamera();
     private final Viewport viewport = new ExtendViewport(VIEW_WIDTH, VIEW_HEIGHT, camera);
@@ -59,8 +61,13 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner, Enem
     private final HeroAnimations heroAnimations = new HeroAnimations();
     private final Hero hero = new Hero(heroAnimations, 304f, 224f);
     private final EnemyAssets enemyAssets = new EnemyAssets();
-    private final EnemyAssets springBossAssets = new EnemyAssets(EnemyAssets.BOSS_SPRING_ATLAS_PATH);
-    private final EnemyAssets summerBossAssets = new EnemyAssets(EnemyAssets.BOSS_SUMMER_ATLAS_PATH);
+    /** One boss atlas per season: index 0 = spring ... 3 = winter. */
+    private final EnemyAssets[] bossAssets = {
+        new EnemyAssets(EnemyAssets.BOSS_SPRING_ATLAS_PATH),
+        new EnemyAssets(EnemyAssets.BOSS_SUMMER_ATLAS_PATH),
+        new EnemyAssets(EnemyAssets.BOSS_AUTUMN_ATLAS_PATH),
+        new EnemyAssets(EnemyAssets.BOSS_WINTER_ATLAS_PATH)
+    };
     private final Array<Enemy> enemies = new Array<>();
     private Enemy boss;
     private final Array<Projectile> projectiles = new Array<>();
@@ -73,16 +80,16 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner, Enem
 
     public GameScreen() {
         enemyAssets.load();
-        springBossAssets.load();
-        summerBossAssets.load();
+        for (EnemyAssets assets : bossAssets) {
+            assets.load();
+        }
         // Regular enemies are off while the boss is being tuned; call spawnTestEnemies() to bring them back.
         spawnBoss(SPRING);
     }
 
     /** Temporary: a season boss appears to the right of the hero; the health bar shows the latest one. */
     private void spawnBoss(int season) {
-        EnemyAssets assets = season == SUMMER ? summerBossAssets : springBossAssets;
-        boss = EntityFactory.createBoss(season, assets, this, this,
+        boss = EntityFactory.createBoss(season, bossAssets[season], this, this,
                 hero.getPosition().x + TEST_BOSS_OFFSET_X, hero.getPosition().y);
         boss.setTarget(hero);
         enemies.add(boss);
@@ -177,6 +184,12 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner, Enem
         if (isDebugVisible && input.isDebugHurtPressed()) {
             hero.takeDamage(10);
         }
+        if (isDebugVisible && input.isDebugAutumnBossPressed()) {
+            spawnBoss(AUTUMN);
+        }
+        if (isDebugVisible && input.isDebugWinterBossPressed()) {
+            spawnBoss(WINTER);
+        }
         int spawnSlot = input.getDebugSpawnSlot();
         if (isDebugVisible && spawnSlot > 0) {
             EnemyType type = DEBUG_SPAWN_TYPES[spawnSlot - 1];
@@ -234,8 +247,9 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner, Enem
         healthBar.dispose();
         heroAnimations.dispose();
         enemyAssets.dispose();
-        springBossAssets.dispose();
-        summerBossAssets.dispose();
+        for (EnemyAssets assets : bossAssets) {
+            assets.dispose();
+        }
         bossHealthBar.dispose();
     }
 }
