@@ -1,0 +1,194 @@
+sprite_phase_1.png
+size: 1084,1451
+format: RGBA8888
+filter: Nearest,Nearest
+repeat: none
+hero_idle
+  rotate: false
+  xy: 218, 37
+  size: 96, 164
+  orig: 96, 164
+  offset: 0, 0
+  index: 0
+hero_idle
+  rotate: false
+  xy: 399, 37
+  size: 96, 165
+  orig: 96, 165
+  offset: 0, 0
+  index: 1
+hero_idle
+  rotate: false
+  xy: 581, 37
+  size: 97, 165
+  orig: 97, 165
+  offset: 0, 0
+  index: 2
+hero_walk_down
+  rotate: false
+  xy: 38, 208
+  size: 98, 165
+  orig: 98, 165
+  offset: 0, 0
+  index: 0
+hero_walk_down
+  rotate: false
+  xy: 218, 210
+  size: 96, 163
+  orig: 96, 163
+  offset: 0, 0
+  index: 1
+hero_walk_down
+  rotate: false
+  xy: 759, 208
+  size: 91, 165
+  orig: 91, 165
+  offset: 0, 0
+  index: 2
+hero_walk_down
+  rotate: false
+  xy: 950, 208
+  size: 83, 164
+  orig: 83, 164
+  offset: 0, 0
+  index: 3
+hero_walk_up
+  rotate: false
+  xy: 50, 391
+  size: 87, 146
+  orig: 87, 146
+  offset: 0, 0
+  index: 0
+hero_walk_up
+  rotate: false
+  xy: 235, 392
+  size: 87, 147
+  orig: 87, 147
+  offset: 0, 0
+  index: 1
+hero_walk_up
+  rotate: false
+  xy: 417, 391
+  size: 81, 148
+  orig: 81, 148
+  offset: 0, 0
+  index: 2
+hero_walk_up
+  rotate: false
+  xy: 594, 390
+  size: 88, 148
+  orig: 88, 148
+  offset: 0, 0
+  index: 3
+hero_walk_up
+  rotate: false
+  xy: 774, 391
+  size: 87, 147
+  orig: 87, 147
+  offset: 0, 0
+  index: 4
+hero_walk_up
+  rotate: false
+  xy: 950, 391
+  size: 82, 148
+  orig: 82, 148
+  offset: 0, 0
+  index: 5
+hero_walk_side
+  rotate: false
+  xy: 42, 550
+  size: 88, 152
+  orig: 88, 152
+  offset: 0, 0
+  index: 0
+hero_walk_side
+  rotate: false
+  xy: 224, 551
+  size: 87, 151
+  orig: 87, 151
+  offset: 0, 0
+  index: 1
+hero_walk_side
+  rotate: false
+  xy: 405, 551
+  size: 87, 151
+  orig: 87, 151
+  offset: 0, 0
+  index: 2
+hero_walk_side
+  rotate: false
+  xy: 584, 551
+  size: 88, 152
+  orig: 88, 152
+  offset: 0, 0
+  index: 3
+hero_walk_side
+  rotate: false
+  xy: 763, 551
+  size: 90, 152
+  orig: 90, 152
+  offset: 0, 0
+  index: 4
+hero_walk_side
+  rotate: false
+  xy: 946, 550
+  size: 88, 153
+  orig: 88, 153
+  offset: 0, 0
+  index: 5
+hero_attack
+  rotate: false
+  xy: 71, 893
+  size: 186, 165
+  orig: 186, 165
+  offset: 0, 0
+  index: 0
+hero_attack
+  rotate: false
+  xy: 315, 894
+  size: 201, 162
+  orig: 201, 162
+  offset: 0, 0
+  index: 1
+hero_attack
+  rotate: false
+  xy: 571, 894
+  size: 204, 166
+  orig: 204, 166
+  offset: 0, 0
+  index: 2
+hero_attack
+  rotate: false
+  xy: 834, 894
+  size: 207, 163
+  orig: 207, 163
+  offset: 0, 0
+  index: 3
+hero_thrust
+  rotate: false
+  xy: 76, 1068
+  size: 175, 160
+  orig: 175, 160
+  offset: 0, 0
+  index: 0
+hero_thrust
+  rotate: false
+  xy: 837, 1065
+  size: 202, 164
+  orig: 202, 164
+  offset: 0, 0
+  index: 1
+hero_hurt
+  rotate: false
+  xy: 82, 1237
+  size: 126, 175
+  orig: 126, 175
+  offset: 0, 0
+  index: 0
+hero_dead
+  rotate: false
+  xy: 551, 1305
+  size: 168, 110
+  orig: 168, 110
+  offset: 0, 0
+  index: 0

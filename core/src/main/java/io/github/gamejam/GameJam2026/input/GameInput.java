@@ -36,6 +36,8 @@ public class GameInput {
         return Gdx.input.isKeyJustPressed(Keys.SPACE);
     }
 
+    public boolean isMenuButtonPressed() { return Gdx.input.isKeyJustPressed(Keys.ESCAPE); }
+
     public boolean isDebugTogglePressed() {
         return Gdx.input.isKeyJustPressed(Keys.F1);
     }

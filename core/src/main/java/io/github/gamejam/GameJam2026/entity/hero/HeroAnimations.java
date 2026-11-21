@@ -14,7 +14,8 @@ public class HeroAnimations {
     /** Index in the combo of the thrust, the last hit. */
     public static final int THRUST_INDEX = 2;
 
-    private static final String ATLAS_PATH = "sprites/hero/hero.atlas";
+    private static final String PHASE_1_ATLAS = "sprites/hero/hero_phase1.atlas";
+    private static final String PHASE_2_ATLAS = "sprites/hero/hero_phase2.atlas";
 
     private final TextureAtlas atlas;
     private final Animation<TextureRegion> idle;
@@ -26,8 +27,8 @@ public class HeroAnimations {
     private final Animation<TextureRegion> hurt;
     private final Animation<TextureRegion> dead;
 
-    public HeroAnimations() {
-        atlas = new TextureAtlas(ATLAS_PATH);
+    public HeroAnimations(String atlasPath) {
+        atlas = new TextureAtlas(atlasPath);
         idle = load("hero_idle", 0.3f, PlayMode.LOOP);
         walkDown = load("hero_walk_down", 0.12f, PlayMode.LOOP);
         walkUp = load("hero_walk_up", 0.12f, PlayMode.LOOP);
@@ -36,6 +37,14 @@ public class HeroAnimations {
         thrust = load("hero_thrust", 0.14f, PlayMode.NORMAL);
         hurt = load("hero_hurt", 0.3f, PlayMode.NORMAL);
         dead = load("hero_dead", 1f, PlayMode.NORMAL);
+    }
+
+    /**
+     * Picks the hero sprites for a map: the spring map uses the first phase, every later map
+     * the second one (TODO: dedicated sprites for autumn and winter).
+     */
+    public static String atlasForMap(String mapFile) {
+        return mapFile.endsWith("map_printemps.tmx") ? PHASE_1_ATLAS : PHASE_2_ATLAS;
     }
 
     public Animation<TextureRegion> get(HeroState state, Facing facing) {
