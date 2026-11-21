@@ -22,7 +22,9 @@ public class Enemy extends Entity {
         this.behavior = behavior;
         this.animation = animation;
         this.attackDamage = type.damage;
-        hitbox.setSize(30, 16);   // larva body fills only the lower half of its 32x32 frame
+        // hitbox measured on the sprite (see EnemyType), scaled like the drawing
+        float s = type.scale;
+        setHitbox(type.hitboxX * s, type.hitboxY * s, type.hitboxWidth * s, type.hitboxHeight * s);
     }
 
     @Override
@@ -32,11 +34,7 @@ public class Enemy extends Entity {
             return;
         }
         behavior.update(this, target, delta);
-        if (collidesWith(target) && canAttack()) {
-            // contact damage: touching is enough, no range check; limited by cooldown + target invincibility
-            target.takeDamage(attackDamage);
-            attackTimer = attackCooldown;
-        }
+        applyContactDamage(target);
         if (velocity.x != 0) {
             facingLeft = velocity.x < 0;   // looks where it crawls, i.e. toward the hero
         }
@@ -51,12 +49,29 @@ public class Enemy extends Entity {
         if (sprite == null) {
             return;
         }
-        float w = sprite.getRegionWidth();
-        float h = sprite.getRegionHeight();
+        float w = sprite.getRegionWidth() * type.scale;
+        float h = sprite.getRegionHeight() * type.scale;
         // negative width = mirrored image
         batch.draw(sprite,
                    facingLeft ? position.x + w : position.x, position.y,
                    facingLeft ? -w : w, h);
+    }
+
+    /** Whether other enemies can push this one apart (see EnemySeparation). */
+    public boolean isPushable() {
+        return !type.isStatic();
+    }
+
+    /** Touching is enough, no range check; limited by cooldown + target invincibility. */
+    protected void applyContactDamage(Entity target) {
+        if (collidesWith(target) && canAttack()) {
+            target.takeDamage(attackDamage);
+            attackTimer = attackCooldown;
+        }
+    }
+
+    protected Entity getTarget() {
+        return target;
     }
 
     public void setTarget(Entity target) {

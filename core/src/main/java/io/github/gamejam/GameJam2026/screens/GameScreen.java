@@ -1,43 +1,313 @@
 package io.github.gamejam.GameJam2026.screens;
 
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.maps.MapLayer;
+import com.badlogic.gdx.maps.MapObject;
+import com.badlogic.gdx.maps.MapProperties;
+import com.badlogic.gdx.maps.objects.RectangleMapObject;
+import com.badlogic.gdx.maps.tiled.TiledMap;
+import com.badlogic.gdx.maps.tiled.TmxMapLoader;
+import com.badlogic.gdx.maps.tiled.renderers.OrthogonalTiledMapRenderer;
+import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Matrix4;
+import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.ExtendViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
+import io.github.gamejam.GameJam2026.Main;
+import io.github.gamejam.GameJam2026.combat.Projectile;
+import io.github.gamejam.GameJam2026.combat.ProjectileSpawner;
+import io.github.gamejam.GameJam2026.entity.EntityFactory;
+import io.github.gamejam.GameJam2026.entity.enemies.Enemy;
+import io.github.gamejam.GameJam2026.entity.enemies.EnemyAssets;
+import io.github.gamejam.GameJam2026.entity.enemies.EnemySeparation;
+import io.github.gamejam.GameJam2026.entity.enemies.EnemyType;
+import io.github.gamejam.GameJam2026.entity.enemies.bosses.EarthwormBoss;
 import io.github.gamejam.GameJam2026.entity.hero.Hero;
 import io.github.gamejam.GameJam2026.entity.hero.HeroAnimations;
 import io.github.gamejam.GameJam2026.input.GameInput;
+import io.github.gamejam.GameJam2026.ui.BossHealthBar;
 import io.github.gamejam.GameJam2026.ui.DebugRenderer;
 import io.github.gamejam.GameJam2026.ui.HealthBar;
 
 /**
- * The in-game screen: feeds the input to the hero, then updates and draws it.
+ * The in-game screen: feeds the input to the hero, then updates and draws the hero,
+ * the enemies and their projectiles. Leads to the game over screen when the hero dies
+ * and to the next map once the boss is dead and the hero reaches the exit.
  */
-public class GameScreen extends ScreenAdapter {
+public class GameScreen extends ScreenAdapter implements ProjectileSpawner {
 
     private static final float VIEW_WIDTH = 640f;
     private static final float VIEW_HEIGHT = 480f;
+    private static final int TEST_LARVA_COUNT = 8;
+    private static final float TEST_SPAWN_RADIUS = 250f;
+    /** Temporary spore flower spots (bottom-left corners), around the hero's start. */
+    private static final float[][] TEST_FLOWER_SPOTS = {{90f, 330f}, {500f, 330f}, {300f, 40f}};
+    /** Fallbacks used if the map has no "spawns" layer. */
+    private static final float DEFAULT_HERO_X = 304f;
+    private static final float DEFAULT_HERO_Y = 224f;
+    private static final float DEFAULT_BOSS_OFFSET_X = 260f;
+    /** Height of the hero's collision box: only the feet, so it can walk behind trees and bushes. */
+    private static final float FOOT_HEIGHT = 16f;
+    /** Seconds the death animation plays before the game over screen appears. */
+    private static final float DEATH_DELAY = 1.5f;
+
+    private final float mapWidth;
+    private final float mapHeight;
 
     private final OrthographicCamera camera = new OrthographicCamera();
     private final Viewport viewport = new ExtendViewport(VIEW_WIDTH, VIEW_HEIGHT, camera);
     private final SpriteBatch batch = new SpriteBatch();
     private final GameInput input = new GameInput();
+    private final Main game;
+    private final TiledMap map;
+    private final String mapFile;
+    private final OrthogonalTiledMapRenderer mapRenderer;
+    /** Solid rectangles read from the "collisions" object layer of the map. */
+    private final Array<Rectangle> solids = new Array<>();
+    /** Exit gates read from the "portes" object layer (type "exit"). */
+    private final Array<RectangleMapObject> exits = new Array<>();
+    private final Rectangle footBox = new Rectangle();
     private final HeroAnimations heroAnimations = new HeroAnimations();
-    private final Hero hero = new Hero(heroAnimations, 304f, 224f);
+    private final Hero hero = new Hero(heroAnimations, DEFAULT_HERO_X, DEFAULT_HERO_Y);
+    private final EnemyAssets enemyAssets = new EnemyAssets();
+    private final EnemyAssets bossAssets = new EnemyAssets(EnemyAssets.BOSS_SPRING_ATLAS_PATH);
+    private final Array<Enemy> enemies = new Array<>();
+    private Enemy boss;
+    private final Array<Projectile> projectiles = new Array<>();
     private final DebugRenderer debugRenderer = new DebugRenderer();
     private final HealthBar healthBar = new HealthBar();
+    private final BossHealthBar bossHealthBar = new BossHealthBar();
     private final Matrix4 hudProjection = new Matrix4();
     private final Vector2 heroCenter = new Vector2();
     private boolean isDebugVisible;
+    private float deathTimer;
+
+    public GameScreen(Main game, String mapFile) {
+        this.game = game;
+        this.mapFile = mapFile;
+        map = new TmxMapLoader().load(mapFile);
+        MapProperties props = map.getProperties();
+        mapWidth = props.get("width", Integer.class) * props.get("tilewidth", Integer.class);
+        mapHeight = props.get("height", Integer.class) * props.get("tileheight", Integer.class);
+        mapRenderer = new OrthogonalTiledMapRenderer(map);
+
+        loadSolids();
+        loadExits();
+
+        // The hero starts at the map's player_spawn (libGDX already flips Tiled's y axis).
+        Vector2 heroSpawn = readSpawn("player_spawn", DEFAULT_HERO_X, DEFAULT_HERO_Y);
+        hero.setPosition(heroSpawn.x, heroSpawn.y);
+
+        enemyAssets.load();
+        bossAssets.load();
+        // Regular enemies are off while the boss is being tuned; call spawnTestEnemies() to bring them back.
+        spawnBoss();
+    }
+
+    /** Reads the rectangles of the "collisions" object layer; marshes stay walkable. */
+    private void loadSolids() {
+        MapLayer collisionLayer = map.getLayers().get("collisions");
+        if (collisionLayer == null) {
+            return;
+        }
+        for (MapObject object : collisionLayer.getObjects()) {
+            String type = object.getProperties().get("type", "", String.class);
+            if (object instanceof RectangleMapObject && !"marsh".equals(type)) {
+                solids.add(((RectangleMapObject) object).getRectangle());
+            }
+        }
+    }
+
+    /** Gates of the "portes" layer whose type is "exit". */
+    private void loadExits() {
+        MapLayer gates = map.getLayers().get("gates");
+        if (gates == null) {
+            return;
+        }
+        for (MapObject object : gates.getObjects()) {
+            String type = object.getProperties().get("type", "", String.class);
+            if (object instanceof RectangleMapObject && "exit".equals(type)) {
+                exits.add((RectangleMapObject) object);
+            }
+        }
+    }
+
+    /** Position of a named point in the "spawns" layer, or the fallback if it is missing. */
+    private Vector2 readSpawn(String name, float fallbackX, float fallbackY) {
+        MapLayer spawns = map.getLayers().get("spawns");
+        if (spawns != null) {
+            MapObject object = spawns.getObjects().get(name);
+            if (object != null) {
+                Float x = object.getProperties().get("x", Float.class);
+                Float y = object.getProperties().get("y", Float.class);
+                if (x != null && y != null) {
+                    return new Vector2(x, y);
+                }
+            }
+        }
+        return new Vector2(fallbackX, fallbackY);
+    }
+
+    /** The spring boss appears at the map's boss_spawn. */
+    private void spawnBoss() {
+        Vector2 spawn = readSpawn("boss_spawn",
+            hero.getPosition().x + DEFAULT_BOSS_OFFSET_X, hero.getPosition().y);
+        boss = EntityFactory.createBoss(0, bossAssets, spawn.x, spawn.y);
+        boss.setTarget(hero);
+        enemies.add(boss);
+    }
+
+    /** Temporary: a ring of larvae and a few spore flowers, until the wave system exists. */
+    private void spawnTestEnemies() {
+        float centerX = hero.getPosition().x;
+        float centerY = hero.getPosition().y;
+        for (int i = 0; i < TEST_LARVA_COUNT; i++) {
+            float angle = i * MathUtils.PI2 / TEST_LARVA_COUNT;
+            float x = centerX + MathUtils.cos(angle) * TEST_SPAWN_RADIUS;
+            float y = centerY + MathUtils.sin(angle) * TEST_SPAWN_RADIUS;
+            addEnemy(EnemyType.SPRING_LARVA, x, y);
+        }
+        for (float[] spot : TEST_FLOWER_SPOTS) {
+            addEnemy(EnemyType.SPRING_SPORE_FLOWER, spot[0], spot[1]);
+        }
+    }
+
+    private void addEnemy(EnemyType type, float x, float y) {
+        Enemy enemy = EntityFactory.createEnemy(type, enemyAssets, this, x, y);
+        enemy.setTarget(hero);
+        enemies.add(enemy);
+    }
+
+    /** Called by shooting enemies (see ShootBehavior). */
+    @Override
+    public void spawn(Projectile projectile) {
+        projectiles.add(projectile);
+    }
+
+    /** Collision box of the hero: the bottom of its body only. */
+    private Rectangle heroFeet() {
+        Rectangle body = hero.getHitbox();
+        return footBox.set(body.x, body.y, body.width, FOOT_HEIGHT);
+    }
+
+    /** True if the box overlaps any solid rectangle of the map. */
+    private boolean isBlocked(Rectangle box) {
+        for (Rectangle solid : solids) {
+            if (solid.overlaps(box)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Moves the hero, then undoes any axis of the move that ends inside a solid (so it slides along walls). */
+    private void updateHero(float delta) {
+        float oldX = hero.getPosition().x;
+        float oldY = hero.getPosition().y;
+
+        hero.handleInput(input.getMoveDirection(), input.isAttackPressed());
+        hero.update(delta);
+
+        float newX = hero.getPosition().x;
+        float newY = hero.getPosition().y;
+
+        hero.setPosition(newX, oldY);                // try the X move alone
+        if (isBlocked(heroFeet())) {
+            newX = oldX;
+        }
+        hero.setPosition(newX, newY);                // then the Y move
+        if (isBlocked(heroFeet())) {
+            newY = oldY;
+        }
+        hero.setPosition(newX, newY);
+    }
+
+    /** Goes to the next map when the hero touches an exit and the boss is dead. Returns true if it left. */
+    private boolean checkExit() {
+        if (boss != null && !boss.isDead()) {
+            return false;                            // the exit stays locked while the boss lives
+        }
+        for (RectangleMapObject gate : exits) {
+            if (gate.getRectangle().overlaps(hero.getHitbox())) {
+                String nextMap = gate.getProperties().get("map", "", String.class);
+                if (nextMap.isEmpty()) {
+                    Gdx.app.error("exit", "Exit has no 'map' property");
+                    return false;
+                }
+                game.setScreen(new GameScreen(game, nextMap));
+                dispose();
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Damages every enemy touched by the hero's active strike; enemy invincibility stops multi-hits. */
+    private void applyHeroStrike() {
+        Rectangle strike = hero.getAttackHitbox();
+        if (strike == null) {
+            return;
+        }
+        for (Enemy enemy : enemies) {
+            if (strike.overlaps(enemy.getHitbox())) {
+                enemy.takeDamage(hero.getAttackDamage());
+            }
+        }
+    }
+
+    /** Moves the shots, hurts the hero on contact, and drops shots that hit or expired. */
+    private void updateProjectiles(float delta) {
+        for (int i = projectiles.size - 1; i >= 0; i--) {
+            Projectile projectile = projectiles.get(i);
+            projectile.update(delta);
+            if (projectile.isAlive() && !hero.isDead() && projectile.getHitbox().overlaps(hero.getHitbox())) {
+                hero.takeDamage(projectile.getDamage());
+                projectile.hit();
+            }
+            if (!projectile.isAlive()) {
+                projectiles.removeIndex(i);
+            }
+        }
+    }
 
     @Override
     public void render(float delta) {
-        hero.handleInput(input.getMoveDirection(), input.isAttackPressed());
-        hero.update(delta);
+        updateHero(delta);
+        applyHeroStrike();
+        for (int i = enemies.size - 1; i >= 0; i--) {
+            Enemy enemy = enemies.get(i);
+            enemy.update(delta);
+            if (enemy.isDead()) {
+                enemies.removeIndex(i);
+            }
+        }
+        EnemySeparation.resolve(enemies);
+        updateProjectiles(delta);
+
+        // Game over: let the death animation play, then switch screens.
+        if (hero.isDead()) {
+            deathTimer += delta;
+            if (deathTimer >= DEATH_DELAY) {
+                game.setScreen(new GameOverScreen(game));
+                dispose();
+                return;
+            }
+        }
+        // Next map: only once the boss is dead and the hero touches the exit.
+        if (checkExit()) {
+            return;
+        }
+
+        if (input.isMenuButtonPressed()) {
+            game.setScreen(new GameMenuScreen(game, this, hero));
+            return;
+        }
         if (input.isDebugTogglePressed()) {
             isDebugVisible = !isDebugVisible;
         }
@@ -47,23 +317,51 @@ public class GameScreen extends ScreenAdapter {
 
         // The camera follows the hero's body; set before apply() so the matrix is rebuilt.
         hero.getHitbox().getCenter(heroCenter);
-        camera.position.set(heroCenter.x, heroCenter.y, 0f);
+
+        // Never show more than the map: zoom in if the view is bigger than the map.
+        camera.zoom = Math.min(1f, Math.min(mapWidth / camera.viewportWidth,
+            mapHeight / camera.viewportHeight));
+        float halfW = camera.viewportWidth * camera.zoom / 2f;
+        float halfH = camera.viewportHeight * camera.zoom / 2f;
+
+        // Follow the hero, but stop at the map's edges.
+        camera.position.set(
+            MathUtils.clamp(heroCenter.x, halfW, mapWidth - halfW),
+            MathUtils.clamp(heroCenter.y, halfH, mapHeight - halfH),
+            0f);
 
         ScreenUtils.clear(0.15f, 0.15f, 0.2f, 1f);
         viewport.apply();
+
+        mapRenderer.setView(camera);   // uses the camera that follows the hero
+        mapRenderer.render();          // draws all visible tile layers
+
         if (isDebugVisible) {
             debugRenderer.renderGrid(camera);
         }
         batch.setProjectionMatrix(camera.combined);
         batch.begin();
+        for (Enemy enemy : enemies) {
+            enemy.render(batch);
+        }
         hero.render(batch);
+        for (Projectile projectile : projectiles) {
+            projectile.render(batch);
+        }
         batch.end();
         // The HUD uses its own fixed projection so it does not move with the camera.
         hudProjection.setToOrtho2D(0f, 0f, viewport.getWorldWidth(), viewport.getWorldHeight());
         healthBar.render(hudProjection, viewport.getWorldHeight(),
-                hero.getHealth(), hero.getMaxHealth());
+            hero.getHealth(), hero.getMaxHealth());
+        if (boss != null && !boss.isDead()) {
+            bossHealthBar.render(hudProjection, batch, viewport.getWorldWidth(),
+                EarthwormBoss.DISPLAY_NAME, boss.getHealth(), boss.getMaxHealth());
+        }
         if (isDebugVisible) {
             debugRenderer.render(camera.combined, hero);
+            for (Enemy enemy : enemies) {
+                debugRenderer.render(camera.combined, enemy);
+            }
         }
     }
 
@@ -74,9 +372,14 @@ public class GameScreen extends ScreenAdapter {
 
     @Override
     public void dispose() {
+        mapRenderer.dispose();
+        map.dispose();
         batch.dispose();
         debugRenderer.dispose();
         healthBar.dispose();
         heroAnimations.dispose();
+        enemyAssets.dispose();
+        bossAssets.dispose();
+        bossHealthBar.dispose();
     }
 }
