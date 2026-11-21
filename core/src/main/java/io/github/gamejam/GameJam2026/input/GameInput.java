@@ -9,6 +9,8 @@ import com.badlogic.gdx.math.Vector2;
  */
 public class GameInput {
 
+    private static final int DEBUG_SPAWN_SLOTS = 4;
+
     private final Vector2 direction = new Vector2();
 
     // Keys are GLFW physical positions: W/A are the Z/Q keys on an AZERTY keyboard.
@@ -41,5 +43,19 @@ public class GameInput {
     /** Dev shortcut to test the health bar and the hurt animation. */
     public boolean isDebugHurtPressed() {
         return Gdx.input.isKeyJustPressed(Keys.H);
+    }
+
+    /**
+     * Dev shortcut to spawn a test enemy: returns 1 to 4 when that number key (top row or
+     * numpad) was just pressed, 0 otherwise.
+     */
+    public int getDebugSpawnSlot() {
+        for (int slot = 1; slot <= DEBUG_SPAWN_SLOTS; slot++) {
+            if (Gdx.input.isKeyJustPressed(Keys.NUM_0 + slot)
+                    || Gdx.input.isKeyJustPressed(Keys.NUMPAD_0 + slot)) {
+                return slot;
+            }
+        }
+        return 0;
     }
 }

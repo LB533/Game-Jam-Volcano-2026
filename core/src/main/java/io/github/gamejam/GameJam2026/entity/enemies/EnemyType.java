@@ -5,6 +5,9 @@ public enum EnemyType {
     //                  speed, health, damage, atlas region,          s/frame, scale, hitbox in frame pixels (x, y, w, h)
     SPRING_LARVA(        35f,   3,      10,     "spring_larva",        0.12f,   2f,    2, 4, 28, 14),
     SPRING_SPORE_FLOWER(  0f,   4,      8,      "spring_spore_flower", 0.15f,   2f,    5, 0, 22, 28),
+    // Summer: the adult forms of the spring enemies (the larva became a fly, the flower a sunflower).
+    SUMMER_FLY(          90f,   2,      8,      "summer_fly",          0.06f,   2f,    3, 5, 26, 16),
+    SUMMER_SUNFLOWER(     0f,   6,      10,     "summer_sunflower",    0.15f,   2f,    3, 0, 24, 28),
     // Boss: its own atlas (boss_spring.atlas); 64x64 frames, the body rising out of the hole.
     SPRING_EARTHWORM(    80f,   30,     15,     "earthworm_idle",      0.15f,   2f,    15, 9, 26, 54);
 

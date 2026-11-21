@@ -10,6 +10,7 @@ import io.github.gamejam.GameJam2026.entity.enemies.EnemyType;
 import io.github.gamejam.GameJam2026.entity.enemies.bosses.EarthwormBoss;
 import io.github.gamejam.GameJam2026.entity.enemies.behavior.ChaseBehavior;
 import io.github.gamejam.GameJam2026.entity.enemies.behavior.ShootBehavior;
+import io.github.gamejam.GameJam2026.entity.enemies.behavior.ZigzagBehavior;
 
 /**
  * Single place where entities are created, so stats and sprites are configured
@@ -20,6 +21,10 @@ public final class EntityFactory {
 
     private static final float SPORE_FRAME_DURATION = 0.15f;
     private static final float SPORE_FLOWER_SHOT_INTERVAL = 2f;
+    private static final float SEED_FRAME_DURATION = 0.1f;
+    private static final float SUNFLOWER_SHOT_INTERVAL = 3f;
+    private static final int SUNFLOWER_SHOT_COUNT = 3;
+    private static final float SUNFLOWER_SPREAD_DEGREES = 20f;
 
     private EntityFactory() {
     }
@@ -43,6 +48,12 @@ public final class EntityFactory {
                 Animation<TextureRegion> spore = assets.getAnimation(EnemyAssets.SPORE_REGION, SPORE_FRAME_DURATION);
                 return new Enemy(type, new ShootBehavior(spawner, spore, SPORE_FLOWER_SHOT_INTERVAL),
                         animation, x, y);
+            case SUMMER_FLY:
+                return new Enemy(type, new ZigzagBehavior(), animation, x, y);
+            case SUMMER_SUNFLOWER:
+                Animation<TextureRegion> seed = assets.getAnimation(EnemyAssets.SEED_REGION, SEED_FRAME_DURATION);
+                return new Enemy(type, new ShootBehavior(spawner, seed, SUNFLOWER_SHOT_INTERVAL,
+                        SUNFLOWER_SHOT_COUNT, SUNFLOWER_SPREAD_DEGREES), animation, x, y);
             default:
                 throw new IllegalArgumentException("Unknown enemy type: " + type);
         }

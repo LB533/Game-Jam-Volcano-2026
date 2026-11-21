@@ -9,7 +9,10 @@ import io.github.gamejam.GameJam2026.combat.ProjectileSpawner;
 import io.github.gamejam.GameJam2026.entity.Entity;
 import io.github.gamejam.GameJam2026.entity.enemies.Enemy;
 
-/** Stays in place and fires a slow shot at the target every few seconds, when in range. */
+/**
+ * Stays in place and fires at the target every few seconds, when in range: one shot,
+ * or a fan of shots spread around the aim direction.
+ */
 public class ShootBehavior implements EnemyBehavior {
     private static final float RANGE = 350f;
     private static final float SHOT_SPEED = 120f;     // slow enough to dodge
@@ -20,14 +23,26 @@ public class ShootBehavior implements EnemyBehavior {
     private final ProjectileSpawner spawner;
     private final Animation<TextureRegion> shotAnimation;
     private final float interval;
+    private final int shotCount;
+    private final float spreadDegrees;
     private final Vector2 from = new Vector2();
     private final Vector2 to = new Vector2();
+    private final Vector2 shotDirection = new Vector2();
     private float cooldown;
 
+    /** One shot straight at the target. */
     public ShootBehavior(ProjectileSpawner spawner, Animation<TextureRegion> shotAnimation, float interval) {
+        this(spawner, shotAnimation, interval, 1, 0f);
+    }
+
+    /** A fan of {@code shotCount} shots, {@code spreadDegrees} apart, centered on the target. */
+    public ShootBehavior(ProjectileSpawner spawner, Animation<TextureRegion> shotAnimation, float interval,
+                         int shotCount, float spreadDegrees) {
         this.spawner = spawner;
         this.shotAnimation = shotAnimation;
         this.interval = interval;
+        this.shotCount = shotCount;
+        this.spreadDegrees = spreadDegrees;
         this.cooldown = MathUtils.random(interval);   // shooters don't all fire at the same time
     }
 
@@ -43,8 +58,12 @@ public class ShootBehavior implements EnemyBehavior {
             return;   // ready, waits for the target to come in range
         }
         to.sub(from);
-        spawner.spawn(new Projectile(from.x, from.y, to.x, to.y, SHOT_SPEED, enemy.getAttackDamage(),
-                SHOT_LIFETIME, SHOT_SIZE, shotAnimation, SHOT_SCALE));
+        float firstAngle = -spreadDegrees * (shotCount - 1) / 2f;
+        for (int i = 0; i < shotCount; i++) {
+            shotDirection.set(to).rotateDeg(firstAngle + i * spreadDegrees);
+            spawner.spawn(new Projectile(from.x, from.y, shotDirection.x, shotDirection.y, SHOT_SPEED,
+                    enemy.getAttackDamage(), SHOT_LIFETIME, SHOT_SIZE, shotAnimation, SHOT_SCALE));
+        }
         cooldown = interval;
     }
 }

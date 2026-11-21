@@ -1,5 +1,5 @@
 enemies.png
-size:128,72
+size:128,144
 format:RGBA8888
 filter:Nearest,Nearest
 repeat:none
@@ -33,3 +33,33 @@ spore
 spore
   index:1
   bounds:8,64,8,8
+summer_fly
+  index:0
+  bounds:0,72,32,32
+summer_fly
+  index:1
+  bounds:32,72,32,32
+summer_fly
+  index:2
+  bounds:64,72,32,32
+summer_fly
+  index:3
+  bounds:96,72,32,32
+summer_sunflower
+  index:0
+  bounds:0,104,32,32
+summer_sunflower
+  index:1
+  bounds:32,104,32,32
+summer_sunflower
+  index:2
+  bounds:64,104,32,32
+summer_sunflower
+  index:3
+  bounds:96,104,32,32
+seed
+  index:0
+  bounds:0,136,8,8
+seed
+  index:1
+  bounds:8,136,8,8

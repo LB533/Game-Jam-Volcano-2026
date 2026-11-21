@@ -3,6 +3,7 @@ package io.github.gamejam.GameJam2026.entity.enemies;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.math.Rectangle;
 
 import io.github.gamejam.GameJam2026.entity.Entity;
 import io.github.gamejam.GameJam2026.entity.enemies.behavior.EnemyBehavior;
@@ -37,6 +38,11 @@ public class Enemy extends Entity {
         applyContactDamage(target);
         if (velocity.x != 0) {
             facingLeft = velocity.x < 0;   // looks where it crawls, i.e. toward the hero
+        } else if (!isPushable()) {
+            // Rooted enemies (turrets) never move: they turn to watch the hero instead.
+            Rectangle own = getHitbox();
+            Rectangle other = target.getHitbox();
+            facingLeft = other.x + other.width / 2f < own.x + own.width / 2f;
         }
         if (animation != null) {
             stateTime += delta;

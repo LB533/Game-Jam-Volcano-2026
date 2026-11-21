@@ -13,6 +13,7 @@ public class EnemyAssets implements Disposable {
     public static final String ATLAS_PATH = "sprites/enemies/enemies.atlas";
     public static final String BOSS_SPRING_ATLAS_PATH = "sprites/bosses/boss_spring.atlas";
     public static final String SPORE_REGION = "spore";
+    public static final String SEED_REGION = "seed";
 
     private final String atlasPath;
     private TextureAtlas atlas;   // null until load(), or if the file is missing

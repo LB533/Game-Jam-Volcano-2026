@@ -39,6 +39,12 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner {
     /** Temporary spore flower spots (bottom-left corners), around the hero's start. */
     private static final float[][] TEST_FLOWER_SPOTS = {{90f, 330f}, {500f, 330f}, {300f, 40f}};
     private static final float TEST_BOSS_OFFSET_X = 260f;
+    /** Enemies spawned by the debug keys 1 to 4 (debug mode only). */
+    private static final EnemyType[] DEBUG_SPAWN_TYPES = {
+        EnemyType.SPRING_LARVA, EnemyType.SPRING_SPORE_FLOWER,
+        EnemyType.SUMMER_FLY, EnemyType.SUMMER_SUNFLOWER
+    };
+    private static final float DEBUG_SPAWN_DISTANCE = 200f;
 
     private final OrthographicCamera camera = new OrthographicCamera();
     private final Viewport viewport = new ExtendViewport(VIEW_WIDTH, VIEW_HEIGHT, camera);
@@ -86,6 +92,13 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner {
         for (float[] spot : TEST_FLOWER_SPOTS) {
             addEnemy(EnemyType.SPRING_SPORE_FLOWER, spot[0], spot[1]);
         }
+    }
+
+    /** Debug (F1 then 1-4): drops one enemy at a random spot around the hero. */
+    private void spawnDebugEnemy(EnemyType type) {
+        float angle = MathUtils.random(MathUtils.PI2);
+        addEnemy(type, hero.getPosition().x + MathUtils.cos(angle) * DEBUG_SPAWN_DISTANCE,
+                hero.getPosition().y + MathUtils.sin(angle) * DEBUG_SPAWN_DISTANCE);
     }
 
     private void addEnemy(EnemyType type, float x, float y) {
@@ -147,6 +160,10 @@ public class GameScreen extends ScreenAdapter implements ProjectileSpawner {
         }
         if (isDebugVisible && input.isDebugHurtPressed()) {
             hero.takeDamage(10);
+        }
+        int spawnSlot = input.getDebugSpawnSlot();
+        if (isDebugVisible && spawnSlot > 0) {
+            spawnDebugEnemy(DEBUG_SPAWN_TYPES[spawnSlot - 1]);
         }
 
         // The camera follows the hero's body; set before apply() so the matrix is rebuilt.
