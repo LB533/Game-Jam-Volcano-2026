@@ -15,6 +15,7 @@ import io.github.gamejam.GameJam2026.Main;
 import io.github.gamejam.GameJam2026.aging.Modifier;
 import io.github.gamejam.GameJam2026.aging.ModifierDeck;
 import io.github.gamejam.GameJam2026.aging.RunState;
+import io.github.gamejam.GameJam2026.input.GameInput;
 import java.util.List;
 import java.util.Random;
 
@@ -34,6 +35,7 @@ public class ModifierChoiceScreen extends ScreenAdapter {
     // Ignores keys for a moment: the player may still be pressing the attack key (Space).
     private static final float INPUT_DELAY = 0.6f;
 
+    private final GameInput input = new GameInput();
     private final Main game;
     private final RunState runState;
     private final String nextMap;
@@ -57,7 +59,10 @@ public class ModifierChoiceScreen extends ScreenAdapter {
     @Override
     public void render(float delta) {
         elapsed += delta;
-        if (elapsed >= INPUT_DELAY && handleInput()) {
+        // Polled every frame so a button held on arrival is not seen as a fresh press later.
+        int step = input.getMenuStep();
+        boolean isConfirmed = input.isConfirmPressed();
+        if (elapsed >= INPUT_DELAY && handleInput(step, isConfirmed)) {
             return;
         }
 
@@ -83,24 +88,15 @@ public class ModifierChoiceScreen extends ScreenAdapter {
     }
 
     /** Moves the selection or confirms; returns true if the screen changed. */
-    private boolean handleInput() {
-        // Q is the physical A key on AZERTY (GLFW reads QWERTY positions).
-        if (Gdx.input.isKeyJustPressed(Keys.LEFT) || Gdx.input.isKeyJustPressed(Keys.A)) {
-            selected = Math.max(0, selected - 1);
-        }
-        if (Gdx.input.isKeyJustPressed(Keys.RIGHT) || Gdx.input.isKeyJustPressed(Keys.D)) {
-            selected = Math.min(cards.size() - 1, selected + 1);
-        }
+    private boolean handleInput(int step, boolean isConfirmed) {
+        selected = Math.max(0, Math.min(cards.size() - 1, selected + step));
         for (int i = 0; i < cards.size(); i++) {
             if (Gdx.input.isKeyJustPressed(Keys.NUM_1 + i)) {
                 selected = i;
                 return confirm();
             }
         }
-        if (Gdx.input.isKeyJustPressed(Keys.ENTER) || Gdx.input.isKeyJustPressed(Keys.SPACE)) {
-            return confirm();
-        }
-        return false;
+        return isConfirmed && confirm();
     }
 
     private boolean confirm() {
@@ -142,7 +138,7 @@ public class ModifierChoiceScreen extends ScreenAdapter {
         }
         font.getData().setScale(1.1f);
         font.setColor(Color.WHITE);
-        font.draw(batch, "LEFT / RIGHT or 1-3 to choose, ENTER to confirm",
+        font.draw(batch, "LEFT / RIGHT or 1-3 to choose, ENTER / A to confirm",
                 0, 90f, VIEW_W, Align.center, false);
         batch.end();
     }
