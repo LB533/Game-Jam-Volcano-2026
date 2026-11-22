@@ -57,7 +57,7 @@ configure(subprojects) {
 
 subprojects {
   version = "$projectVersion"
-  ext.appName = 'DUNGEON_GAME'
+  ext.appName = 'GERIA-THON'
   repositories {
     mavenCentral()
     // You may want to remove the following line if you have errors downloading dependencies.
@@ -67,4 +67,4 @@ subprojects {
   }
 }
 
-eclipse.project.name = 'DUNGEON_GAME' + '-parent'
+eclipse.project.name = 'GERIA-THON' + '-parent'
